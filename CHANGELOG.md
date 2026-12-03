@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.1
+
+Ready for Omarchy 4.5 and 4.6.
+
+- Theme colours are now looked up as `Commons.Color`, the way Qt 6.12 needs, so they can't be mixed up with Qt's own `Color`.
+- New installs place Spinbloom just right of the clock (`centerEnd`), the spot Omarchy 4.5/4.6 means by "center". If Spinbloom is already on your bar, it stays where you put it.
+
 ## 2.0.0 — Spinbloom
 
 The first release of Spinbloom: Solfa's YouTube Music engine with a new player on top.

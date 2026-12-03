@@ -2,6 +2,7 @@ import QtQuick
 import "../theme2" as SpinTheme
 import qs.Ui
 import qs.Commons
+import qs.Commons as Commons
 
 // Spinbloom is off (the engine closed on purpose, or after it kept crashing):
 // nothing below would work, so under the header ("Spinbloom is off") the panel
@@ -11,7 +12,7 @@ Column {
 
   property var svc: null
   property QtObject bar: null
-  readonly property color fg: bar ? bar.foreground : Color.foreground
+  readonly property color fg: bar ? bar.foreground : Commons.Color.foreground
   readonly property string family: "Inter"
 
   spacing: Style.space(10)

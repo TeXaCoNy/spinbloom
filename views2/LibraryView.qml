@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Ui
 import qs.Commons
+import qs.Commons as Commons
 import "../lib/Model.js" as Model
 
 // Your library: playlists, liked songs, albums, artists. Needs sign-in.
@@ -10,7 +11,7 @@ Item {
   property var svc: null
   property QtObject bar: null
   property var panel: null
-  readonly property color fg: bar ? bar.foreground : Color.foreground
+  readonly property color fg: bar ? bar.foreground : Commons.Color.foreground
   readonly property string family: "Inter"
 
   readonly property var sections: [

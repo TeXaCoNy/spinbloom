@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "views2" as Views
 
@@ -60,7 +61,7 @@ ShellRoot {
     property var svc: null
     property bool vertical: false
     property int barSize: 26
-    property color barForeground: Color.foreground
+    property color barForeground: Commons.Color.foreground
     property string fontFamily: Style.font.family
     property var shell: QtObject { function serviceFor(id) { return svc } }
     function showTooltip(item, text) {}
@@ -74,36 +75,36 @@ ShellRoot {
     implicitWidth: 640
     implicitHeight: 470
     visible: true
-    color: Color.popups.background
+    color: Commons.Color.popups.background
 
     Item {
       id: stage
       anchors.fill: parent
-      Rectangle { anchors.fill: parent; color: Color.popups.background }
+      Rectangle { anchors.fill: parent; color: Commons.Color.popups.background }
 
       Column {
         x: 20; y: 16
         width: 600
         spacing: 12
 
-        Text { text: "Bar: playing / closed"; color: Color.foreground; opacity: 0.5; font.pixelSize: 11 }
+        Text { text: "Bar: playing / closed"; color: Commons.Color.foreground; opacity: 0.5; font.pixelSize: 11 }
         Row {
           spacing: 16
           Rectangle {
-            width: 280; height: 26; color: Color.bar ? Color.bar.background : "#101014"
+            width: 280; height: 26; color: Commons.Color.bar ? Commons.Color.bar.background : "#101014"
             SpinbloomBar { id: barRunning; bar: runningBar; anchors.centerIn: parent }
           }
           Rectangle {
-            width: 280; height: 26; color: Color.bar ? Color.bar.background : "#101014"
+            width: 280; height: 26; color: Commons.Color.bar ? Commons.Color.bar.background : "#101014"
             SpinbloomBar { id: barClosed; bar: closedBar; anchors.centerIn: parent }
           }
         }
 
         // Spinbloom: when it is off, the panel shows only the way back on.
-        Text { text: "Panel when off"; color: Color.foreground; opacity: 0.5; font.pixelSize: 11 }
+        Text { text: "Panel when off"; color: Commons.Color.foreground; opacity: 0.5; font.pixelSize: 11 }
         Rectangle {
           width: 600; height: 120; radius: 10
-          color: Color.popups.background
+          color: Commons.Color.popups.background
           border.color: Qt.rgba(1, 1, 1, 0.08)
           Views.OffCard {
             id: offCard

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import "../theme2" as SpinTheme
 import qs.Commons
+import qs.Commons as Commons
 import Quickshell
 import Quickshell.Io
 import "../lib/Model.js" as Model
@@ -14,7 +15,7 @@ Item {
   property var svc: null
   property QtObject bar: null
   property var panel: null
-  readonly property color fg: bar ? bar.foreground : Color.foreground
+  readonly property color fg: bar ? bar.foreground : Commons.Color.foreground
   readonly property string family: "Inter"
 
   // On screen: the panel is open on this view (see QueueView).

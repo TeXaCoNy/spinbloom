@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 
 // Spinbloom: the plain "theme" background, used when "Colour from album
 // artwork" is off. A soft glow of the desktop theme's accent colour (top
@@ -8,8 +9,8 @@ import qs.Commons
 Item {
   id: glow
   // The theme's main colour (its background), not the accent.
-  property color tint: Color.popups.background
-  property color second: Color.popups.text
+  property color tint: Commons.Color.popups.background
+  property color second: Commons.Color.popups.text
   property real strength: 0.32
   onTintChanged: paint.requestPaint()
   onSecondChanged: paint.requestPaint()

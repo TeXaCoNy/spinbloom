@@ -2,6 +2,7 @@ import QtQuick
 import "../theme2" as SpinTheme
 import qs.Ui
 import qs.Commons
+import qs.Commons as Commons
 import "../lib/Model.js" as Model
 import "../lib/Icons.js" as Icons
 
@@ -27,7 +28,7 @@ ListView {
   property string pendingId: ""
   property var actionsFor: function (row) { return [] }
   property string emptyText: ""
-  property color fg: bar ? bar.foreground : Color.foreground
+  property color fg: bar ? bar.foreground : Commons.Color.foreground
   property string family: "Inter"
   // Album pages: track numbers instead of covers.
   property bool numbered: false

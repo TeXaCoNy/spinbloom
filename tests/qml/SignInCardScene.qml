@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "views" as Views
 
@@ -25,7 +26,7 @@ ShellRoot {
     implicitWidth: 420
     implicitHeight: 200
     visible: true
-    color: Color.popups.background
+    color: Commons.Color.popups.background
 
     Item {
       id: stage

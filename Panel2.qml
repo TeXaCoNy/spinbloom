@@ -5,6 +5,7 @@ import qs.Ui
 import QtQuick.Effects
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import "lib/Model.js" as Model
 import "lib/Icons.js" as Icons
 import "views2" as Views
@@ -23,7 +24,7 @@ Panel {
   property var hostWidget: null
   property var svc: null
 
-  readonly property color fg: bar ? bar.foreground : Color.foreground
+  readonly property color fg: bar ? bar.foreground : Commons.Color.foreground
   readonly property string family: "Inter"
 
   readonly property var tabs: [

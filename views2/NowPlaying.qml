@@ -2,6 +2,7 @@ import QtQuick
 import "../theme2" as SpinTheme
 import qs.Ui
 import qs.Commons
+import qs.Commons as Commons
 import "../lib/Model.js" as Model
 import "../lib/Icons.js" as Icons
 
@@ -11,7 +12,7 @@ Column {
 
   property var svc: null
   property QtObject bar: null
-  readonly property color fg: bar ? bar.foreground : Color.foreground
+  readonly property color fg: bar ? bar.foreground : Commons.Color.foreground
   readonly property string family: "Inter"
   readonly property bool hasTrack: svc ? svc.hasTrack : false
   // Width kept free at the top right (the panel puts Spinbloom's name there).
@@ -153,7 +154,7 @@ Column {
       value: root.svc ? (root.svc.isAd ? root.svc.adPosition : root.svc.position) : 0
       step: 1
       enabled: root.svc && root.svc.duration > 0 && !root.svc.isAd
-      fillColor: root.svc && root.svc.isAd ? Color.urgent : SpinTheme.Palette.accent
+      fillColor: root.svc && root.svc.isAd ? Commons.Color.urgent : SpinTheme.Palette.accent
       onReleased: function (v) { if (root.svc) root.svc.seek(v) }
     }
 
@@ -179,15 +180,15 @@ Column {
         width: adBadgeText.implicitWidth + Style.space(20)
         height: adBadgeText.implicitHeight + Style.space(8)
         radius: height / 2
-        color: Util.alpha(Color.urgent, 0.18)
-        border.color: Color.urgent
+        color: Util.alpha(Commons.Color.urgent, 0.18)
+        border.color: Commons.Color.urgent
         border.width: 1
         Text {
           id: adBadgeText
           anchors.centerIn: parent
           text: "THIS IS AN AD" + (root.svc && root.svc.adDuration > 0 ? " · " + Model.fmtTime(root.svc.adLeft) + " left" : "")
           textFormat: Text.PlainText
-          color: Color.urgent
+          color: Commons.Color.urgent
           font.family: root.family
           font.pixelSize: Style.font.caption
           font.weight: Font.Medium

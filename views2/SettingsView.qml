@@ -3,6 +3,7 @@ import QtQuick.Effects
 import "../theme2" as SpinTheme
 import qs.Ui
 import qs.Commons
+import qs.Commons as Commons
 import "../lib/Model.js" as Model
 import "../lib/Icons.js" as Icons
 
@@ -21,9 +22,9 @@ Item {
   id: root
 
   property var svc: null
-  property color fg: Color.foreground
+  property color fg: Commons.Color.foreground
   property string family: "Inter"
-  readonly property color hoverTint: Qt.tint(SpinTheme.Palette.card, Util.alpha(Color.popups.text, 0.05))
+  readonly property color hoverTint: Qt.tint(SpinTheme.Palette.card, Util.alpha(Commons.Color.popups.text, 0.05))
 
   signal backRequested()
   signal showAllKeys()
@@ -520,7 +521,7 @@ Item {
       anchors.centerIn: parent
       text: qbtn.label
       textFormat: Text.PlainText
-      color: qbtn.danger ? Color.urgent : SpinTheme.Palette.text
+      color: qbtn.danger ? Commons.Color.urgent : SpinTheme.Palette.text
       font.family: root.family
       font.pixelSize: Style.font.caption
       font.weight: Font.Medium

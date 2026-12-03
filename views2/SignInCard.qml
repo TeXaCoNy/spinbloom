@@ -2,6 +2,7 @@ import QtQuick
 import "../theme2" as SpinTheme
 import qs.Ui
 import qs.Commons
+import qs.Commons as Commons
 
 // Signing in (in a plain Google window of its own, which Google accepts),
 // and the way out of any page that is not YouTube Music (Google's cookie
@@ -11,7 +12,7 @@ Column {
 
   property var svc: null
   property QtObject bar: null
-  readonly property color fg: bar ? bar.foreground : Color.foreground
+  readonly property color fg: bar ? bar.foreground : Commons.Color.foreground
   readonly property string family: "Inter"
   // gated: the engine sits on a page other than YouTube Music.
   readonly property bool waiting: svc ? svc.gated : false

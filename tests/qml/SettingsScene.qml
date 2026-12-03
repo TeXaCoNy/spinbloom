@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "lib/Model.js" as Model
 import "views" as Views
@@ -85,7 +86,7 @@ ShellRoot {
     implicitWidth: 660
     implicitHeight: 480
     visible: true
-    color: Color.popups.background
+    color: Commons.Color.popups.background
 
     Item {
       id: stage
@@ -96,7 +97,7 @@ ShellRoot {
       Rectangle {
         anchors.fill: parent
         radius: Style.cornerRadius
-        color: Color.popups.background
+        color: Commons.Color.popups.background
       }
 
       // Same top row as the real panel: the brand corner top-right, the

@@ -2,6 +2,7 @@ import QtQuick
 import "../theme2" as SpinTheme
 import qs.Ui
 import qs.Commons
+import qs.Commons as Commons
 import "../lib/Icons.js" as Icons
 
 // Spinbloom's name, small and quiet, the gear (Settings) and the power button:
@@ -12,7 +13,7 @@ Row {
   id: root
 
   property var svc: null
-  property color foreground: Color.foreground
+  property color foreground: Commons.Color.foreground
   property string fontFamily: "Inter"
   property bool settingsOpen: false
 

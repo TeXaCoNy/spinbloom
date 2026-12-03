@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import qs.Ui
 import qs.Commons
+import qs.Commons as Commons
 import "lib/Model.js" as Model
 import "lib/Icons.js" as Icons
 import "lib/StoredSettings.js" as StoredSettings
@@ -271,7 +272,7 @@ BarWidget {
   readonly property bool signingIn: svc ? svc.signingIn : false
   readonly property bool showTitle: root.displaySetting("showTitle", false) && (hasTrack || closed || signingIn) && !vertical
   readonly property real maxLabelWidth: Number(root.setting("maxLabelWidth", 160)) || 160
-  readonly property color fg: bar ? bar.barForeground : Color.foreground
+  readonly property color fg: bar ? bar.barForeground : Commons.Color.foreground
   readonly property string family: bar ? bar.fontFamily : Style.font.family
   // The bar is shared: the title only. Artist, album and time are in the tooltip.
   readonly property string label: signingIn ? "Signing in…" : svc && hasTrack ? svc.title : closed ? "Spinbloom" : ""
@@ -296,7 +297,7 @@ BarWidget {
       // Spinbloom design switch: the new design draws the ring in the bar's own
       // text colour, like every other bar icon (macOS keeps the menu bar
       // monochrome); classic keeps the theme accent.
-      ringColor: root.playing ? (root.newDesign ? root.fg : Color.accent) : Util.alpha(root.fg, 0.45)
+      ringColor: root.playing ? (root.newDesign ? root.fg : Commons.Color.accent) : Util.alpha(root.fg, 0.45)
       trackColor: Util.alpha(root.fg, 0.15)
       source: root.svc ? root.svc.thumb : ""
       foreground: root.fg
@@ -450,8 +451,8 @@ BarWidget {
     // backdrop; off = the theme's main colour, deepened like the player's
     // smoke behind its controls. Text is always white, as in the player.
     readonly property bool album: String(root.displaySetting("albumColors", true)) !== "false"
-    readonly property color themeBg: Util.alpha(Color.popups.background, 1)
-    readonly property bool lightTheme: (Color.popups.text.r + Color.popups.text.g + Color.popups.text.b) / 3 < 0.5
+    readonly property color themeBg: Util.alpha(Commons.Color.popups.background, 1)
+    readonly property bool lightTheme: (Commons.Color.popups.text.r + Commons.Color.popups.text.g + Commons.Color.popups.text.b) / 3 < 0.5
     readonly property color base: album ? (lightTheme ? "#2b2c34" : themeBg)
                                         : Qt.tint(themeBg, Qt.rgba(0, 0, 0, lightTheme ? 0.62 : 0.15))
     readonly property color ink: "white"
