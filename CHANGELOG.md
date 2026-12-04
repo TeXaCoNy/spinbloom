@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.2
+
+Changes asked for in the marketplace review: Spinbloom now undoes only what it did itself.
+
+- **Desktop blur is opt-in.** "Use desktop blur" (Settings → Appearance) is off by default for new installs. When you turn it on, Spinbloom saves each blur option it changes, and turning it off, or removing or disabling Spinbloom, puts them all back and switches its own rules off.
+- **Shortcuts:** Spinbloom keeps track of the shortcuts it added and takes away only those, using Hyprland's live list at that moment. Hyprland can only remove a whole key combination, so if something else shares one, Spinbloom leaves it and just switches its own shortcut off.
+
 ## 2.0.1
 
 Ready for Omarchy 4.5 and 4.6.

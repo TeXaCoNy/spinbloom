@@ -289,7 +289,7 @@ Item {
 
   readonly property string artworkStyle: root.svc && String(root.svc.setting("artwork", "dial")) === "flow" ? "flow" : "dial"
   readonly property bool albumColors: !root.svc || String(root.svc.setting("albumColors", true)) !== "false"
-  readonly property bool desktopBlur: !!root.svc && String(root.svc.setting("desktopBlur", true)) === "true"
+  readonly property bool desktopBlur: !!root.svc && String(root.svc.setting("desktopBlur", false)) === "true"
   // Spinbloom: the player's size and whether compact keeps the CD wheel.
   readonly property string playerSize: { const v = root.svc ? String(root.svc.setting("playerSize", "full")) : "full"; return v === "compact" || v === "small" ? v : "full" }
   readonly property bool compactWheel: !root.svc || String(root.svc.setting("compactWheel", false)) !== "false"

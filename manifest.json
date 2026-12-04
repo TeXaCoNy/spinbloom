@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "spinbloom",
   "name": "Spinbloom",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "author": "Texaco (based on Solfa by SirAllap)",
   "license": "MIT",
   "description": "Spinbloom — a YouTube Music player for the Omarchy bar: discs that spin in, colours that bloom out, frosted glass, search, queue, library, lyrics and likes. Based on Solfa by SirAllap.",
@@ -45,7 +45,7 @@
       "compactKind": "small",
       "compactWheel": false,
       "motion": "full",
-      "desktopBlur": true
+      "desktopBlur": false
     },
     "schema": [
       {
@@ -206,8 +206,8 @@
         "key": "desktopBlur",
         "type": "bool",
         "label": "Use desktop blur for the player's frosted glass",
-        "defaultValue": true,
-        "description": "When Hyprland blur is off, Spinbloom turns it on for its own player only while it runs. Nothing is written to your config files."
+        "defaultValue": false,
+        "description": "Off by default. Only matters when Hyprland's blur is off (Omarchy's default): Spinbloom then turns blur on for panels only while it runs, and puts back exactly what it changed when you turn this off or remove Spinbloom. Nothing is written to your config files."
       }
     ]
   }

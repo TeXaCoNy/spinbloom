@@ -46,8 +46,9 @@ Everything below is set while Hyprland runs and is never written into your Hyprl
 - **Window and layer rules:** they keep the hidden browser off your screen and blur the glass behind Spinbloom's own panels.
 - **Keyboard shortcuts:** Super+Alt+M (player), Super+Alt+P (play/pause), Super+Alt+N (next), Super+Alt+B (previous) and Super+Alt+L (like).
   - A key another app already uses is never taken; Spinbloom uses its next choice instead.
-  - The shortcuts are removed when the plugin is removed, and you can turn them off with the `globalKeys` setting.
-- **"Use desktop blur"** (Settings → Appearance) is **on by default**, so the player's frosted glass works straight away. If Hyprland's blur is off, Spinbloom switches it on for panels only (app windows are left unblurred) while it runs. If your own Hyprland config already uses blur, Spinbloom leaves it alone. Turn the setting off and it switches blur back off.
+  - Spinbloom keeps track of the shortcuts it added, and only those are ever taken away (when the plugin is removed or disabled, or you turn them off with the `globalKeys` setting).
+  - Hyprland can only remove a whole key combination, not one shortcut on it. So if something else has since been bound to the same keys, Spinbloom leaves that combination alone and just switches its own shortcut off; yours keeps working.
+- **"Use desktop blur"** (Settings → Appearance) is **off by default**. It only matters when Hyprland's blur is off (Omarchy's default); the player then shows solid glass, with a tip offering to turn it on. When you turn it on, Spinbloom first saves the current value of each blur option it changes, then switches blur on for panels only (a rule makes every app window opt out, so windows look as before). Turn it off, or remove or disable Spinbloom, and it puts every saved value back and switches its own rules off. If your own Hyprland config already uses blur, Spinbloom leaves it alone.
 
 Spinbloom never touches another plugin's files. If **Solfa**, the player Spinbloom is based on, is installed too, both run side by side and Spinbloom leaves Solfa's folders alone.
 

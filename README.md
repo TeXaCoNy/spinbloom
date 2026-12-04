@@ -122,7 +122,7 @@ Without Premium, YouTube Music plays adverts. Spinbloom presses an advert's own 
 
 ## Privacy and security
 
-Spinbloom only connects to YouTube Music, Google sign-in and YouTube's image servers. It has no analytics or tracking, needs no admin rights, and never edits your Hyprland or other config files; its own settings live in its entry in Omarchy's `shell.json`. If Hyprland's blur is off, Spinbloom turns it on for panels while it runs, so its glass is frosted; that is a live setting only, and you can turn it off in Settings → Appearance → Use desktop blur. [SECURITY.md](SECURITY.md) lists everything it runs, stores and changes.
+Spinbloom only connects to YouTube Music, Google sign-in and YouTube's image servers. It has no analytics or tracking, needs no admin rights, and never edits your Hyprland or other config files; its own settings live in its entry in Omarchy's `shell.json`. If Hyprland's blur is off, the player shows solid glass; you can opt in to frosted glass in Settings → Appearance → Use desktop blur, which turns blur on for panels only while Spinbloom runs (a live setting only, undone exactly when you turn it off or remove Spinbloom). [SECURITY.md](SECURITY.md) lists everything it runs, stores and changes.
 
 ## For the curious
 

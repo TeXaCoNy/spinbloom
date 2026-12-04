@@ -1002,45 +1002,51 @@ Item {
   }
   readonly property bool wantKeys: root.setting("globalKeys", true)
   property bool keysRegistered: false
-  property string lastBindsJson: ""
   onWantKeysChanged: root.syncKeys()
 
+  // bin/spinbloom-keys takes away Spinbloom's own shortcuts and nothing else:
+  // it reads Hyprland's binds at that moment, removes a key combo only when
+  // nothing but Spinbloom is on it, and otherwise switches off just
+  // Spinbloom's bind (through the handle bindLua kept).
+  readonly property string keysTool: root.pluginDir + "/bin/spinbloom-keys"
+  readonly property var keysOffCommand: ["/usr/bin/python3", "-I", root.keysTool, "off"]
+
   // The plugin can be removed or disabled without warning (Omarchy just
-  // destroys this Item): unbind Spinbloom's own keys so they are not left
-  // dangling in Hyprland's config. This is the only cleanup done here — the
-  // engine and the bridge itself outlive a shell restart on purpose; the
-  // bridge's own orphan lease is what closes them once nothing reconnects.
+  // destroys this Item): take Spinbloom's own shortcuts away so they are not
+  // left behind. The engine and the bridge itself outlive a shell restart on
+  // purpose; the bridge's own orphan lease is what closes them once nothing
+  // reconnects. (The player's blur is undone by GlassBlur's own teardown.)
   Component.onDestruction: {
-    if (root.keysRegistered && root.lastBindsJson) {
-      var off = Model.unbindLua(root.lastBindsJson)
-      if (off) Quickshell.execDetached(["/usr/bin/hyprctl", "eval", off])
+    if (root.keysRegistered) Quickshell.execDetached(root.keysOffCommand)
+  }
+
+  // Step 1: our old shortcuts away (a reload, a changed choice, or keys
+  // switched off in Settings). Step 2, only when keys are wanted: read the
+  // binds again and add ours on free keys.
+  Process {
+    id: keysOffProc
+    command: root.keysOffCommand
+    onExited: {
+      if (root.wantKeys) bindsProc.running = true
+      else root.keysRegistered = false
     }
   }
 
   Process {
     id: bindsProc
     command: ["/usr/bin/hyprctl", "-j", "binds"]
-    property bool registering: true
     stdout: StdioCollector {
       onStreamFinished: {
-        root.lastBindsJson = text
-        if (bindsProc.registering) {
-          var lua = Model.bindLua(Model.freeKeys(text), root.omarchyShellBin, text)
-          if (lua) Quickshell.execDetached(["/usr/bin/hyprctl", "eval", lua])
-          root.keysRegistered = true
-        } else {
-          var off = Model.unbindLua(text)
-          if (off) Quickshell.execDetached(["/usr/bin/hyprctl", "eval", off])
-          root.keysRegistered = false
-        }
+        var lua = Model.bindLua(Model.freeKeys(text), root.omarchyShellBin)
+        if (lua) Quickshell.execDetached(["/usr/bin/hyprctl", "eval", lua])
+        root.keysRegistered = true
       }
     }
   }
 
   function syncKeys() {
-    if (bindsProc.running) return
-    bindsProc.registering = root.wantKeys
-    if (root.wantKeys || root.keysRegistered) bindsProc.running = true
+    if (keysOffProc.running || bindsProc.running) return
+    if (root.wantKeys || root.keysRegistered) keysOffProc.running = true
   }
 
   Timer {

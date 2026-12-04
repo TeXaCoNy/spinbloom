@@ -131,17 +131,14 @@ test("global keys: first free choice per command, ours do not count as taken", (
   assert.equal(M.freeKeys("not json").length, 0)
 })
 
-test("bind Lua unbinds first and calls the service over the shell's IPC", () => {
+test("bind Lua never unbinds, keeps a handle per shortcut, and calls the service over the shell's IPC", () => {
   const lua = M.bindLua(M.freeKeys("[]").slice(0, 2))
-  assert.match(lua, /pcall\(hl\.unbind, \[\[SUPER \+ ALT \+ M\]\]\); hl\.bind\(\[\[SUPER \+ ALT \+ M\]\], hl\.dsp\.exec_cmd\(\[\[\/usr\/share\/omarchy\/bin\/omarchy-shell shell toggle spinbloom '\{\}'\]\]\)/)
+  assert.ok(lua.startsWith("_G.__spinbloom_keys = {}; "), "a fresh handle table")
+  assert.doesNotMatch(lua, /unbind/, "adding shortcuts never takes a key combo away (bin/spinbloom-keys does that, only when nothing else is on it)")
+  assert.match(lua, /_G\.__spinbloom_keys\[ \[\[SUPER \+ ALT \+ M\]\] \] = hl\.bind\(\[\[SUPER \+ ALT \+ M\]\], hl\.dsp\.exec_cmd\(\[\[\/usr\/share\/omarchy\/bin\/omarchy-shell shell toggle spinbloom '\{\}'\]\]\)/)
   assert.match(lua, /exec_cmd\(\[\[\/usr\/share\/omarchy\/bin\/omarchy-shell spinbloom playPause\]\]\)/)
   const svc = fs.readFileSync(path.join(__dirname, "..", "Service.qml"), "utf8")
   for (const k of M.KEY_CHOICES) if (k.command !== "toggle") assert.match(svc, new RegExp("function " + k.command + "\\(\\): void"))
-  assert.equal(M.unbindLua(JSON.stringify([{ modmask: 72, key: "L", description: "Spinbloom: like" }])), "pcall(hl.unbind, [[SUPER + ALT + L]]); ")
-  assert.equal(M.unbindLua(JSON.stringify([{ modmask: 72, key: "n", description: "Spinbloom: next song" }])), "pcall(hl.unbind, [[SUPER + ALT + N]]); ")
-  // A key name that could end the Lua string is never written into it.
-  assert.equal(M.unbindLua(JSON.stringify([{ modmask: 72, key: "x]]; os.exit() --", description: "Spinbloom: like" }])), "")
-  assert.equal(M.unbindLua(JSON.stringify([{ modmask: 72, key: "P", description: "Solfa: play or pause" }])), "", "never another app's key")
 })
 
 // M3: no bare program name goes through Hyprland's exec (a PATH lookup, sh -c).

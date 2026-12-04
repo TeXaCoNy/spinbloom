@@ -1,0 +1,104 @@
+#!/usr/bin/python3 -I
+"""spinbloom-keys: take away Spinbloom's own Hyprland shortcuts, and only those.
+
+    spinbloom-keys off               remove them now (runs `hyprctl eval`)
+    spinbloom-keys off --print       only print the Lua it would run
+    spinbloom-keys off --binds FILE  read the binds from FILE (tests)
+
+Spinbloom's shortcuts carry a "Spinbloom: ..." description, and the handles
+Hyprland returned for them live in the Lua table _G.__spinbloom_keys (see
+lib/Model.js bindLua).
+
+Hyprland 0.56 can only take a whole key combination away, never one bind on
+it: both hl.unbind and a handle's :remove() clear every bind on that combo.
+So for each combo that holds a Spinbloom shortcut:
+  - nothing else is on it: hl.unbind the combo (only ours goes);
+  - anything else is on it (any description, any submap): leave the combo
+    alone and switch our own bind off through its handle, so the other one
+    keeps working.
+
+A handle whose bind is already gone must never be called: Hyprland 0.56.2
+does not check for that in a keybind handle's methods and aborts. The handle's
+tostring() does check, and says "HL.Keybind(expired)", so every call is
+guarded by it. :remove() is never used.
+"""
+import json
+import re
+import subprocess
+import sys
+
+HYPRCTL = "/usr/bin/hyprctl"
+OWN = re.compile(r"^Spinbloom:")
+# Only a plain key name is ever written into Lua (never "]]" or a newline).
+PLAIN_KEY = re.compile(r"^[A-Za-z0-9_]{1,32}$")
+MOD_ORDER = [("SUPER", 64), ("SHIFT", 1), ("CTRL", 4), ("ALT", 8)]
+
+
+def combo(b):
+    """A bind written as "SUPER + ALT + M" (the form bindLua binds), or None."""
+    key = str(b.get("key") or "")
+    if not PLAIN_KEY.match(key):
+        return None
+    try:
+        mods = int(b.get("modmask") or 0)
+    except (TypeError, ValueError):
+        return None
+    names = [name for name, bit in MOD_ORDER if mods & bit]
+    names.append(key.upper())
+    return " + ".join(names)
+
+
+def off_lua(binds):
+    if not isinstance(binds, list):
+        return ""
+    ours, others = [], set()
+    for b in binds:
+        if not isinstance(b, dict):
+            continue
+        c = combo(b)
+        if OWN.match(str(b.get("description") or "")):
+            if c and c not in ours:
+                ours.append(c)
+        elif c:
+            others.add(c)
+    lua = []
+    for c in ours:
+        if c in others:
+            lua.append(
+                "do local T = _G.__spinbloom_keys; local h = T and T[ [[%s]] ]; "
+                "if h and tostring(h) ~= \"HL.Keybind(expired)\" then "
+                "pcall(function() h:set_enabled(false) end) end end; " % c)
+        else:
+            lua.append(
+                "pcall(hl.unbind, [[%s]]); "
+                "if _G.__spinbloom_keys then _G.__spinbloom_keys[ [[%s]] ] = nil end; " % (c, c))
+    return "".join(lua)
+
+
+def main(argv):
+    if len(argv) < 2 or argv[1] != "off":
+        sys.stderr.write(__doc__)
+        return 2
+    args = argv[2:]
+    if "--binds" in args:
+        i = args.index("--binds")
+        with open(args[i + 1], encoding="utf-8") as f:
+            text = f.read()
+    else:
+        text = subprocess.run([HYPRCTL, "-j", "binds"], capture_output=True,
+                              text=True, timeout=5).stdout
+    try:
+        binds = json.loads(text or "[]")
+    except ValueError:
+        return 1
+    lua = off_lua(binds)
+    if "--print" in args:
+        sys.stdout.write(lua + "\n")
+        return 0
+    if lua:
+        subprocess.run([HYPRCTL, "eval", lua], capture_output=True, timeout=5)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
