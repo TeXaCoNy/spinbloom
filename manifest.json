@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "spinbloom",
   "name": "Spinbloom",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "author": "Texaco (based on Solfa by SirAllap)",
   "license": "MIT",
   "description": "Spinbloom — a YouTube Music player for the Omarchy bar: discs that spin in, colours that bloom out, frosted glass, search, queue, library, lyrics and likes. Based on Solfa by SirAllap.",

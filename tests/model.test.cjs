@@ -131,21 +131,44 @@ test("global keys: first free choice per command, ours do not count as taken", (
   assert.equal(M.freeKeys("not json").length, 0)
 })
 
-test("bind Lua never unbinds, keeps a handle per shortcut, and calls the service over the shell's IPC", () => {
-  const lua = M.bindLua(M.freeKeys("[]").slice(0, 2))
-  assert.ok(lua.startsWith("_G.__spinbloom_keys = {}; "), "a fresh handle table")
-  assert.doesNotMatch(lua, /unbind/, "adding shortcuts never takes a key combo away (bin/spinbloom-keys does that, only when nothing else is on it)")
-  assert.match(lua, /_G\.__spinbloom_keys\[ \[\[SUPER \+ ALT \+ M\]\] \] = hl\.bind\(\[\[SUPER \+ ALT \+ M\]\], hl\.dsp\.exec_cmd\(\[\[\/usr\/share\/omarchy\/bin\/omarchy-shell shell toggle spinbloom '\{\}'\]\]\)/)
-  assert.match(lua, /exec_cmd\(\[\[\/usr\/share\/omarchy\/bin\/omarchy-shell spinbloom playPause\]\]\)/)
+test("shortcut Lua only ever switches Spinbloom's own handles, never removes", () => {
+  const on = M.keysOnLua(M.freeKeys("[]"), undefined, "[]")
+  for (const lua of [on, M.keysOffLua]) {
+    assert.doesNotMatch(lua, /unbind|:remove|\.remove/, "no removal by key combo: Hyprland 0.56 can only remove a whole combo")
+    assert.match(lua, /tostring\(h\) ~= "HL\.Keybind\(expired\)"/, "an expired handle is never called (Hyprland 0.56.2 aborts)")
+  }
+  assert.match(M.keysOffLua, /h:set_enabled\(false\)/)
+  assert.doesNotMatch(M.keysOffLua, /hl\.bind/, "teardown adds nothing")
+  assert.match(on, /h:set_enabled\(true\)/, "a live handle of ours is switched back on, not bound again")
+  assert.match(on, /_G\.__spinbloom_keys = _G\.__spinbloom_keys or \{\}/, "handles survive a shell restart (the table is reused)")
+  assert.match(on, /hl\.bind\(\[\[SUPER \+ ALT \+ M\]\], hl\.dsp\.exec_cmd\(\[\[\/usr\/share\/omarchy\/bin\/omarchy-shell shell toggle spinbloom '\{\}'\]\]\)/)
+  assert.match(on, /exec_cmd\(\[\[\/usr\/share\/omarchy\/bin\/omarchy-shell spinbloom playPause\]\]\)/)
   const svc = fs.readFileSync(path.join(__dirname, "..", "Service.qml"), "utf8")
   for (const k of M.KEY_CHOICES) if (k.command !== "toggle") assert.match(svc, new RegExp("function " + k.command + "\\(\\): void"))
+  assert.doesNotMatch(svc, /pluginDir \+ "\/bin\/spinbloom-keys|python3", -I", root\.keys/, "teardown needs no file from the plugin folder")
+})
+
+test("a 2.0.1 shortcut with no handle is not doubled", () => {
+  const binds = JSON.stringify([{ modmask: 72, key: "P", description: "Spinbloom: play or pause" }])
+  const lua = M.keysOnLua(M.freeKeys(binds), undefined, binds)
+  const p = lua.slice(lua.indexOf("do local e = T[ [[SUPER + ALT + P]] ]"))
+  assert.match(p.slice(0, p.indexOf("end end;")), /else T\[ \[\[SUPER \+ ALT \+ P\]\] \] = nil/, "no second bind on a combo that already has a working Spinbloom bind")
+  assert.equal(M.ownCombos(JSON.stringify([{ modmask: 72, key: "x]]; os.exit() --", description: "Spinbloom: like" }]))["SUPER + ALT + X]]; OS.EXIT() --"], undefined, "unsafe key names never reach Lua")
+  assert.deepEqual(Object.keys(M.ownCombos(JSON.stringify([{ modmask: 72, key: "P", description: "Solfa: play or pause" }]))), [], "never another app's bind")
+})
+
+test("every shortcut Lua string compiles", { skip: !fs.existsSync("/usr/bin/luac") }, () => {
+  const { execFileSync } = require("node:child_process")
+  const shared = JSON.stringify([{ modmask: 72, key: "M", description: "My own thing" }, { modmask: 72, key: "P", description: "Spinbloom: play or pause" }])
+  for (const lua of [M.keysOffLua, M.keysOnLua(M.freeKeys("[]"), undefined, "[]"), M.keysOnLua(M.freeKeys(shared), "/opt/x/omarchy-shell", shared)])
+    execFileSync("/usr/bin/luac", ["-p", "-"], { input: lua })
 })
 
 // M3: no bare program name goes through Hyprland's exec (a PATH lookup, sh -c).
-test("bind Lua always runs an absolute omarchy-shell, never a bare name", () => {
+test("shortcut Lua always runs an absolute omarchy-shell, never a bare name", () => {
   const one = M.freeKeys("[]").slice(0, 1)
-  assert.match(M.bindLua(one, "/opt/omarchy/bin/omarchy-shell"), /exec_cmd\(\[\[\/opt\/omarchy\/bin\/omarchy-shell /)
-  const withDefault = M.bindLua(one)
+  assert.match(M.keysOnLua(one, "/opt/omarchy/bin/omarchy-shell", "[]"), /exec_cmd\(\[\[\/opt\/omarchy\/bin\/omarchy-shell /)
+  const withDefault = M.keysOnLua(one, undefined, "[]")
   assert.match(withDefault, /exec_cmd\(\[\[\/usr\/share\/omarchy\/bin\/omarchy-shell /)
   assert.doesNotMatch(withDefault, /exec_cmd\(\[\[omarchy-shell /, "never a bare name")
 })

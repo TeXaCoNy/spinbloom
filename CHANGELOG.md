@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.3
+
+Shortcut cleanup, from the marketplace review.
+
+- Spinbloom now only ever switches its own shortcuts on or off, through the handles Hyprland gave it. It never removes a key combination, so another app's shortcut on the same keys is never affected, even one added a split second earlier.
+- Cleanup is a single command handed straight to Hyprland, with nothing from the plugin's folder involved, so it still runs if the folder is already gone when Spinbloom is removed. The `bin/spinbloom-keys` helper is gone.
+- Starting again switches the same shortcuts back on instead of adding new ones, so nothing piles up across shell restarts.
+
 ## 2.0.2
 
 Changes asked for in the marketplace review: Spinbloom now undoes only what it did itself.

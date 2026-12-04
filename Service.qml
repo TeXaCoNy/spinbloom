@@ -1004,49 +1004,40 @@ Item {
   property bool keysRegistered: false
   onWantKeysChanged: root.syncKeys()
 
-  // bin/spinbloom-keys takes away Spinbloom's own shortcuts and nothing else:
-  // it reads Hyprland's binds at that moment, removes a key combo only when
-  // nothing but Spinbloom is on it, and otherwise switches off just
-  // Spinbloom's bind (through the handle bindLua kept).
-  readonly property string keysTool: root.pluginDir + "/bin/spinbloom-keys"
-  readonly property var keysOffCommand: ["/usr/bin/python3", "-I", root.keysTool, "off"]
+  // Spinbloom's shortcuts are only touched through the handles Hyprland gave
+  // back for them (lib/Model.js keysOnLua / keysOffLua): switched on, or
+  // switched off, never removed by key combo, so another app's shortcut on
+  // the same keys is never affected. Each is a single `hyprctl eval` of
+  // /usr/bin/hyprctl with the Lua held in memory, so nothing in the plugin
+  // folder is needed for it to run.
+  function keysOff() { Quickshell.execDetached(["/usr/bin/hyprctl", "eval", Model.keysOffLua]) }
 
   // The plugin can be removed or disabled without warning (Omarchy just
-  // destroys this Item): take Spinbloom's own shortcuts away so they are not
-  // left behind. The engine and the bridge itself outlive a shell restart on
-  // purpose; the bridge's own orphan lease is what closes them once nothing
-  // reconnects. (The player's blur is undone by GlassBlur's own teardown.)
-  Component.onDestruction: {
-    if (root.keysRegistered) Quickshell.execDetached(root.keysOffCommand)
-  }
+  // destroys this Item): switch Spinbloom's own shortcuts off. Always sent:
+  // the string is safe at any moment, and a previous instance's handles may
+  // be live even if this one never got as far as registering. The engine and
+  // the bridge itself outlive a shell restart on purpose; the bridge's own
+  // orphan lease is what closes them once nothing reconnects. (The player's
+  // blur is undone by GlassBlur's own teardown.)
+  Component.onDestruction: root.keysOff()
 
-  // Step 1: our old shortcuts away (a reload, a changed choice, or keys
-  // switched off in Settings). Step 2, only when keys are wanted: read the
-  // binds again and add ours on free keys.
-  Process {
-    id: keysOffProc
-    command: root.keysOffCommand
-    onExited: {
-      if (root.wantKeys) bindsProc.running = true
-      else root.keysRegistered = false
-    }
-  }
-
+  // Keys wanted: read the binds (to pick free keys), then switch ours on.
   Process {
     id: bindsProc
     command: ["/usr/bin/hyprctl", "-j", "binds"]
     stdout: StdioCollector {
       onStreamFinished: {
-        var lua = Model.bindLua(Model.freeKeys(text), root.omarchyShellBin)
-        if (lua) Quickshell.execDetached(["/usr/bin/hyprctl", "eval", lua])
+        var lua = Model.keysOnLua(Model.freeKeys(text), root.omarchyShellBin, text)
+        Quickshell.execDetached(["/usr/bin/hyprctl", "eval", lua])
         root.keysRegistered = true
       }
     }
   }
 
   function syncKeys() {
-    if (keysOffProc.running || bindsProc.running) return
-    if (root.wantKeys || root.keysRegistered) keysOffProc.running = true
+    if (bindsProc.running) return
+    if (root.wantKeys) bindsProc.running = true
+    else if (root.keysRegistered) { root.keysOff(); root.keysRegistered = false }
   }
 
   Timer {
