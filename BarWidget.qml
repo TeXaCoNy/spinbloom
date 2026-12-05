@@ -9,6 +9,7 @@ import "lib/Model.js" as Model
 import "lib/Icons.js" as Icons
 import "lib/StoredSettings.js" as StoredSettings
 import "views2" as Views
+import "theme2" as SpinTheme
 
 // The bar pill: a round cover in a progress ring, the song, and previous /
 // play-pause / next. Left click opens the panel, middle click plays or
@@ -488,7 +489,7 @@ BarWidget {
         Image {
           anchors.fill: parent
           anchors.margins: -Style.space(30)
-          source: root.svc && root.cardShown ? root.svc.thumb : ""
+          source: root.svc && root.cardShown ? SpinTheme.Covers.src(root.svc.thumb) : ""
           sourceSize: Qt.size(48, 48)
           fillMode: Image.PreserveAspectCrop
           opacity: hoverCard.album ? 0.7 : 0
@@ -506,7 +507,7 @@ BarWidget {
         id: cardArt
         x: Style.space(12); anchors.verticalCenter: parent.verticalCenter
         width: Style.space(64); height: width
-        source: root.svc && root.cardShown ? root.svc.thumb : ""
+        source: root.svc && root.cardShown ? SpinTheme.Covers.src(root.svc.thumb) : ""
         sourceSize: Qt.size(160, 160)
         fillMode: Image.PreserveAspectCrop
         layer.enabled: true

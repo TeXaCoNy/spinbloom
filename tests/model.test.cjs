@@ -131,16 +131,21 @@ test("global keys: first free choice per command, ours do not count as taken", (
   assert.equal(M.freeKeys("not json").length, 0)
 })
 
+const ID = "abc123", offs = () => [M.keysOffLuaFor(ID, 2, "user"), M.keysOffLuaFor(ID, 3, "teardown"), M.keysOffLuaFor(ID, 4, "start")]
+
 test("shortcut Lua only ever switches Spinbloom's own handles, never removes", () => {
-  const on = M.keysOnLua(M.freeKeys("[]"), undefined, "[]")
-  for (const lua of [on, M.keysOffLua]) {
+  const on = M.keysOnLua(M.freeKeys("[]"), undefined, "[]", ID, 1)
+  for (const lua of [on, ...offs()]) {
     assert.doesNotMatch(lua, /unbind|:remove|\.remove/, "no removal by key combo: Hyprland 0.56 can only remove a whole combo")
     assert.match(lua, /tostring\(h\) ~= "HL\.Keybind\(expired\)"/, "an expired handle is never called (Hyprland 0.56.2 aborts)")
+    assert.match(lua, /d:sub\(1, 10\) == "Spinbloom:"/, "a handle is used only while it still describes itself as Spinbloom's")
   }
-  assert.match(M.keysOffLua, /h:set_enabled\(false\)/)
-  assert.doesNotMatch(M.keysOffLua, /hl\.bind/, "teardown adds nothing")
+  for (const off of offs()) {
+    assert.match(off, /h:set_enabled\(false\)/)
+    assert.doesNotMatch(off, /hl\.bind/, "switching off adds nothing")
+  }
   assert.match(on, /h:set_enabled\(true\)/, "a live handle of ours is switched back on, not bound again")
-  assert.match(on, /_G\.__spinbloom_keys = _G\.__spinbloom_keys or \{\}/, "handles survive a shell restart (the table is reused)")
+  assert.match(on, /_G\.__spinbloom_keys = type\(_G\.__spinbloom_keys\) == "table" and _G\.__spinbloom_keys or \{\}/, "handles survive a shell restart (the table is reused)")
   assert.match(on, /hl\.bind\(\[\[SUPER \+ ALT \+ M\]\], hl\.dsp\.exec_cmd\(\[\[\/usr\/share\/omarchy\/bin\/omarchy-shell shell toggle spinbloom '\{\}'\]\]\)/)
   assert.match(on, /exec_cmd\(\[\[\/usr\/share\/omarchy\/bin\/omarchy-shell spinbloom playPause\]\]\)/)
   const svc = fs.readFileSync(path.join(__dirname, "..", "Service.qml"), "utf8")
@@ -148,9 +153,40 @@ test("shortcut Lua only ever switches Spinbloom's own handles, never removes", (
   assert.doesNotMatch(svc, /pluginDir \+ "\/bin\/spinbloom-keys|python3", -I", root\.keys/, "teardown needs no file from the plugin folder")
 })
 
-test("a 2.0.1 shortcut with no handle is not doubled", () => {
+test("shortcut messages are ordered: a late 'on' can never undo an 'off'", () => {
+  const on = M.keysOnLua(M.freeKeys("[]"), undefined, "[]", ID, 5)
+  assert.match(on, /local I, N = "abc123", 5; if C\.dead\[I\] or \(C\.last\[I\] or 0\) >= N then return end; C\.last\[I\] = N; C\.owner = I;/)
+  const user = M.keysOffLuaFor(ID, 6, "user")
+  assert.match(user, /if C\.dead\[I\] or \(C\.last\[I\] or 0\) >= N then return end; C\.last\[I\] = N; if C\.owner == nil or C\.owner == I then sb_off_all\(\) end/)
+  const down = M.keysOffLuaFor(ID, 7, "teardown")
+  assert.match(down, /C\.dead\[I\] = true;/, "teardown marks the instance finished")
+  assert.doesNotMatch(down, /then return end/, "teardown is never dropped")
+  assert.match(M.keysOffLuaFor(ID, 1, "start"), /C\.owner = I; sb_off_all\(\)/, "a start without shortcuts switches off what any earlier instance left on")
+  // Nothing goes out with a bad id or number.
+  for (const [id, n] of [["", 1], ["A-B", 1], ["x\"]]", 1], [ID, 0], [ID, 1.5], [ID, -3], [ID, "4"]]) {
+    assert.equal(M.keysOnLua(M.freeKeys("[]"), undefined, "[]", id, n), "")
+    assert.equal(M.keysOffLuaFor(id, n, "user"), "")
+  }
+  assert.match(M.newKeysInstance(), /^[a-z0-9]{1,32}$/)
+  assert.notEqual(M.newKeysInstance(), M.newKeysInstance())
+})
+
+test("only checked values reach the shortcut Lua", () => {
+  assert.equal(M.shellBinFor("/usr/share/omarchy"), "/usr/share/omarchy/bin/omarchy-shell")
+  assert.equal(M.shellBinFor("/opt/omarchy/"), "/opt/omarchy/bin/omarchy-shell")
+  for (const bad of ["", "relative/path", "/a/../etc", "/a b", "/x;rm -rf ~", "/x]]..os.exit()--", "/x$(id)", "/x`id`", "/x\nnext"])
+    assert.equal(M.shellBinFor(bad), "/usr/share/omarchy/bin/omarchy-shell", JSON.stringify(bad))
+  const evil = [{ keys: "SUPER + ALT + M]] os.exit() --", description: "Spinbloom: x", command: "toggle" },
+                { keys: "SUPER + ALT + Q", description: "Not ours", command: "toggle" },
+                { keys: "SUPER + ALT + R", description: "Spinbloom: y", command: "next; id" }]
+  const lua = M.keysOnLua(evil, "/opt/x]] os.exit() --", "[]", ID, 1)
+  assert.doesNotMatch(lua, /os\.exit|Not ours|next; id|ALT \+ Q|ALT \+ R/, "unsafe entries are dropped, not escaped")
+  assert.doesNotMatch(lua, /\/opt\/x/, "an unsafe program path falls back to Omarchy's own")
+})
+
+test("a 2.0.0/2.0.1 shortcut with no handle is not doubled", () => {
   const binds = JSON.stringify([{ modmask: 72, key: "P", description: "Spinbloom: play or pause" }])
-  const lua = M.keysOnLua(M.freeKeys(binds), undefined, binds)
+  const lua = M.keysOnLua(M.freeKeys(binds), undefined, binds, ID, 1)
   const p = lua.slice(lua.indexOf("do local e = T[ [[SUPER + ALT + P]] ]"))
   assert.match(p.slice(0, p.indexOf("end end;")), /else T\[ \[\[SUPER \+ ALT \+ P\]\] \] = nil/, "no second bind on a combo that already has a working Spinbloom bind")
   assert.equal(M.ownCombos(JSON.stringify([{ modmask: 72, key: "x]]; os.exit() --", description: "Spinbloom: like" }]))["SUPER + ALT + X]]; OS.EXIT() --"], undefined, "unsafe key names never reach Lua")
@@ -160,17 +196,55 @@ test("a 2.0.1 shortcut with no handle is not doubled", () => {
 test("every shortcut Lua string compiles", { skip: !fs.existsSync("/usr/bin/luac") }, () => {
   const { execFileSync } = require("node:child_process")
   const shared = JSON.stringify([{ modmask: 72, key: "M", description: "My own thing" }, { modmask: 72, key: "P", description: "Spinbloom: play or pause" }])
-  for (const lua of [M.keysOffLua, M.keysOnLua(M.freeKeys("[]"), undefined, "[]"), M.keysOnLua(M.freeKeys(shared), "/opt/x/omarchy-shell", shared)])
+  for (const lua of [...offs(), M.keysOnLua(M.freeKeys("[]"), undefined, "[]", ID, 1), M.keysOnLua(M.freeKeys(shared), "/opt/x/omarchy-shell", shared, ID, 2)])
     execFileSync("/usr/bin/luac", ["-p", "-"], { input: lua })
+})
+
+test("opt-in settings: only an explicit true counts", () => {
+  assert.equal(M.settingOn(true), true)
+  assert.equal(M.settingOn("true"), true)
+  for (const v of [undefined, null, false, "false", 1, "1", "yes", {}, []]) assert.equal(M.settingOn(v), false, JSON.stringify(v))
+  assert.equal(M.SETTINGS_DEFAULTS.useShortcuts, false, "shortcuts are opt-in")
+  assert.equal(M.SETTINGS_DEFAULTS.useDesktopBlur, false, "desktop blur is opt-in")
+  assert.ok(!("globalKeys" in M.SETTINGS_DEFAULTS) && !("desktopBlur" in M.SETTINGS_DEFAULTS), "the old keys (true under 2.0.0's defaults) are not read")
+  for (const f of ["Service.qml", "GlassBlur.qml", "views2/SettingsView.qml", "MiniPlayer2.qml"]) {
+    const src = fs.readFileSync(path.join(__dirname, "..", f), "utf8")
+    assert.doesNotMatch(src, /setting\("(globalKeys|desktopBlur)"/, f + " reads an old key")
+  }
 })
 
 // M3: no bare program name goes through Hyprland's exec (a PATH lookup, sh -c).
 test("shortcut Lua always runs an absolute omarchy-shell, never a bare name", () => {
   const one = M.freeKeys("[]").slice(0, 1)
-  assert.match(M.keysOnLua(one, "/opt/omarchy/bin/omarchy-shell", "[]"), /exec_cmd\(\[\[\/opt\/omarchy\/bin\/omarchy-shell /)
-  const withDefault = M.keysOnLua(one, undefined, "[]")
+  assert.match(M.keysOnLua(one, "/opt/omarchy/bin/omarchy-shell", "[]", ID, 1), /exec_cmd\(\[\[\/opt\/omarchy\/bin\/omarchy-shell /)
+  const withDefault = M.keysOnLua(one, undefined, "[]", ID, 1)
   assert.match(withDefault, /exec_cmd\(\[\[\/usr\/share\/omarchy\/bin\/omarchy-shell /)
   assert.doesNotMatch(withDefault, /exec_cmd\(\[\[omarchy-shell /, "never a bare name")
+})
+
+test("no Image loads a web address: every cover goes through Covers.src", () => {
+  const root = path.join(__dirname, "..")
+  const files = []
+  const walk = (d) => { for (const n of fs.readdirSync(d)) { const p = path.join(d, n); if (n === "tests" || n === "node_modules" || n.startsWith(".")) continue; if (fs.statSync(p).isDirectory()) walk(p); else if (n.endsWith(".qml")) files.push(p) } }
+  walk(root)
+  for (const f of files) {
+    const src = fs.readFileSync(f, "utf8")
+    // Any source that names a thumb must pass through Covers.src (directly,
+    // or through sharpCover / a cover component that does).
+    for (const m of src.matchAll(/^\s*source:\s*(.*)$/gm)) {
+      const line = m[1]
+      if (!/thumb|liveThumb|heldThumb/i.test(line)) continue
+      // A cover component (it calls Covers.src itself) may take the address.
+      const before = src.slice(0, m.index).split("\n").reverse().find((l) => /^\s*[A-Z][\w.]*\s*\{/.test(l)) || ""
+      if (/(BarCover|RoundCover|SquareCover|AlbumColor)\s*\{/.test(before)) continue
+      assert.match(line, /Covers\.src|sharpCover/, path.relative(root, f) + ": " + line)
+    }
+  }
+  for (const f of ["views2/SquareCover.qml", "views2/RoundCover.qml"])
+    assert.match(fs.readFileSync(path.join(root, f), "utf8"), /source: SpinTheme\.Covers\.src\(root\.source\)/)
+  const mini = fs.readFileSync(path.join(root, "MiniPlayer2.qml"), "utf8")
+  const sharp = mini.slice(mini.indexOf("function sharpCover"), mini.indexOf("\n  }\n", mini.indexOf("function sharpCover")))
+  assert.equal((sharp.match(/return /g) || []).length, (sharp.match(/return SpinTheme\.Covers\.src\(/g) || []).length, "every sharpCover result goes through Covers")
 })
 
 test("engine words and error words", () => {

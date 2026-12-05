@@ -26,6 +26,7 @@ ShellRoot {
     readonly property bool ready: bridgeUp && engineReady
     readonly property bool premium: signedIn && premiumFlag
     property var settings: ({})
+    function settingOn(name) { var v = setting(name, false); return v === true || v === "true" }
     function setting(name, fallback) { return fallback }
     property int signInCalls: 0
     function signIn() { signInCalls++ }

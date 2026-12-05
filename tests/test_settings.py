@@ -177,7 +177,7 @@ class SettingsKeyboard(unittest.TestCase):
         self.assertIsNotNone(self.mouse["keysRowTextTop"])
         self.assertGreaterEqual(self.mouse["keysRowTextTop"], 0)
         self.assertTrue(self.mouse["keysRowTextFits"])
-        self.assertTrue(self.mouse["globalKeysToggledByClick"])
+        self.assertTrue(self.mouse["shortcutsToggledByClick"])
 
     def test_evidence_frames_were_saved(self):
         self.assertIsNotNone(self.found["out1"])

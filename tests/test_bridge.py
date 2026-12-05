@@ -1258,12 +1258,22 @@ class BridgeTest(unittest.TestCase):
         pid = self.engine_pid()
         self.assertTrue(self.profile.exists())
         (self.profile / "Spinbloom" / "Cookies-fixture").write_text("x")
+        # Covers show what was played and browsed: they go with the profile.
+        cache = self.tmp / "cache"
+        (cache / "covers").mkdir(parents=True, exist_ok=True)
+        (cache / "dQw4w9WgXcQ.jpg").write_bytes(b"\xff\xd8\xff")
+        (cache / "covers" / "ab12.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+        (cache / "notes.txt").write_text("not a cover")
         self.assertEqual(c.call("profile.erase")["error"], "bad-args", "needs the UI's confirm")
+        self.assertTrue((cache / "covers" / "ab12.png").exists(), "nothing removed without the confirm")
         r = c.call("profile.erase", {"confirm": True})
         self.assertTrue(r["ok"], r)
         self.assertTrue(r["data"]["erased"])
         self.assertFalse(pathlib.Path(f"/proc/{pid}").exists() and b"fake_engine" in pathlib.Path(f"/proc/{pid}/cmdline").read_bytes())
         self.assertFalse((self.profile / "Spinbloom" / "Cookies-fixture").exists())
+        self.assertFalse((cache / "dQw4w9WgXcQ.jpg").exists(), "notification covers erased")
+        self.assertFalse((cache / "covers" / "ab12.png").exists(), "player and list covers erased")
+        self.assertTrue((cache / "notes.txt").exists(), "only cover files are removed")
         # The engine comes back by itself, on a clean profile, signed out.
         c.wait_event(lambda m: m["event"] == "engine" and m["data"]["status"] == "ready", timeout=20)
         self.assertNotEqual(self.engine_pid(), pid)

@@ -47,10 +47,11 @@ ShellRoot {
     property string engineLine: "Playing"
     property var settings: ({
       barControls: true, showTitle: true, maxLabelWidth: 160, showWhenIdle: true, notify: true,
-      globalKeys: true, autostart: true, browser: "",
+      useShortcuts: true, autostart: true, browser: "",
       eqEnabled: false, eqPreset: "flat", eqBands: "[0,0,0,0,0,0,0,0,0,0]", eqPreamp: 0, eqLoudness: false,
       startPaused: false, startVolume: "last", recycleHeapMb: 400, recycleHours: 12
     })
+    function settingOn(name) { var v = setting(name, false); return v === true || v === "true" }
     function setting(name, fallback) {
       var v = settings ? settings[name] : undefined
       return v === undefined || v === null ? fallback : v

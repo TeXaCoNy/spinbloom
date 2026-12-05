@@ -69,6 +69,7 @@ run agent node --test tests/agent.test.cjs
 run model node --test tests/model.test.cjs
 run bridge python3 tests/test_bridge.py
 run paths python3 tests/test_paths.py
+run covers python3 tests/test_covers.py
 run qml bash tests/lint-qml.sh
 run render python3 tests/test_render.py
 run hit-targets python3 tests/test_hit_targets.py

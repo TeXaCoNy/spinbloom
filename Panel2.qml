@@ -372,7 +372,7 @@ Panel {
       clip: true
       layer.enabled: true
       layer.effect: MultiEffect { maskEnabled: true; maskSource: backdropMask }
-      readonly property string artwork: root.liveThumb
+      readonly property string artwork: SpinTheme.Covers.src(root.liveThumb)
       property int front: -1
       function update() {
         if (!artwork) { front = -1; return }
@@ -459,7 +459,7 @@ Panel {
           Image {
             id: heroCover
             anchors.fill: parent
-            source: root.liveThumb
+            source: SpinTheme.Covers.src(root.liveThumb)
             sourceSize: Qt.size(128, 128)
             asynchronous: true; fillMode: Image.PreserveAspectCrop
             layer.enabled: true

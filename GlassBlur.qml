@@ -23,9 +23,10 @@ import Quickshell.Hyprland
 //
 // Spinbloom undoes only what it did itself. Before it changes a blur option
 // it saves that option's current value, and turning the switch off, or
-// Spinbloom being removed or disabled (this Item is destroyed), puts every
-// saved value back and switches off Spinbloom's own rules. Blur the user
-// turned on themselves is never touched.
+// Spinbloom being removed or disabled (this Item is destroyed), switches off
+// Spinbloom's own rules and puts each saved value back, but only for options
+// that still hold Spinbloom's value: anything changed since is newer, and
+// stays. Blur the user turned on themselves is never touched.
 Item {
   id: g
   property var svc: null
@@ -33,7 +34,10 @@ Item {
   // The player's window (ArtworkPopup2 / LibraryPopup2 layer namespace).
   readonly property string ns: "spinbloom-player"
 
-  readonly property bool wantDesktopBlur: !!svc && String(svc.setting("desktopBlur", false)) === "true"
+  // Only an explicit "on" from the user counts (useDesktopBlur, new in 2.0.4:
+  // the old desktopBlur key could hold true from 2.0.0's defaults, which is
+  // not consent, so it is ignored).
+  readonly property bool wantDesktopBlur: !!svc && svc.settingOn("useDesktopBlur")
   // Hyprland's blur main switch is on (whoever turned it on).
   property bool hyprBlur: false
   // It is on because Spinbloom turned it on (option 3).
@@ -47,7 +51,8 @@ Item {
   // The user's own Hyprland config already blurs (option 3 not needed).
   readonly property bool userBlur: hyprBlur && !ours
 
-  readonly property string sig: Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || ""
+  // Only a plain signature is written to or compared with the marker.
+  readonly property string sig: { var v = Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || ""; return /^[A-Za-z0-9_]{1,128}$/.test(v) ? v : "" }
   readonly property string markDir: Quickshell.env("HOME") + "/.local/state/spinbloom"
   readonly property string markPath: markDir + "/desktop-blur"
 
@@ -67,16 +72,19 @@ Item {
     "local R = _G.__spinbloom_player_glass; if R then for _, r in pairs(R) do pcall(function() r:set_enabled(false) end) end end; " +
     "_G.__spinbloom_player_glass = nil; "
 
-  // Lua that undoes option 3: Spinbloom's window rule off, then every blur
-  // option back to the value saved before Spinbloom changed it. Without a
-  // saved value (Hyprland's Lua state was reset), the main switch goes back
-  // off: option 3 only ever turns it on when it was off.
+  // Lua that undoes option 3: Spinbloom's window rule off, then each blur
+  // option Spinbloom changed goes back to the value saved before, but only if
+  // it still holds the value Spinbloom set. An option changed since (by the
+  // user, their config, or another app) is newer than Spinbloom's change and
+  // is left as it is. Without saved values (Hyprland's Lua state was reset,
+  // which already undid the change), nothing is touched.
   readonly property string desktopOffLua:
     "local R = _G.__spinbloom_desktop_blur; if R then pcall(function() R:set_enabled(false) end) end; _G.__spinbloom_desktop_blur = nil; " +
-    "local P = _G.__spinbloom_blur_prev; _G.__spinbloom_blur_prev = nil; " +
-    "if P then pcall(hl.config, { decoration = { blur = P } }) end; " +
-    "local en = P and P.enabled; if type(en) ~= \"boolean\" then en = (en == 1) end; " +
-    "pcall(hl.config, { decoration = { blur = { enabled = en } } }); "
+    "local P, S = _G.__spinbloom_blur_prev, _G.__spinbloom_blur_set; _G.__spinbloom_blur_prev = nil; _G.__spinbloom_blur_set = nil; " +
+    "if type(P) == \"table\" and type(S) == \"table\" then local back = {}; " +
+    "for k, v in pairs(P) do local ok, cur = pcall(hl.get_config, \"decoration.blur.\" .. k); " +
+    "if ok and S[k] ~= nil and cur == S[k] then back[k] = v end end; " +
+    "if next(back) then pcall(hl.config, { decoration = { blur = back } }) end end; "
 
   // One handle per rule set in a Lua global, so registering again (every
   // shell start, every reload) never stacks rules.
@@ -96,8 +104,17 @@ Item {
         "for _, k in ipairs({ " + names.map(function (k) { return "\"" + k + "\"" }).join(", ") + " }) do " +
         "P[k] = hl.get_config(\"decoration.blur.\" .. k) end; _G.__spinbloom_blur_prev = P end; " +
         "hl.config({ decoration = { blur = { " + set + " } } }); " +
+        // What the options read as right after Spinbloom set them: teardown
+        // restores an option only while it still reads this way.
+        "local S = {}; for k, _ in pairs(_G.__spinbloom_blur_prev) do S[k] = hl.get_config(\"decoration.blur.\" .. k) end; _G.__spinbloom_blur_set = S; " +
         "_G.__spinbloom_desktop_blur = hl.window_rule({ match = { class = [[.*]] }, no_blur = true })")
-    Quickshell.execDetached(["/bin/sh", "-c", "mkdir -p \"$1\" && printf %s \"$2\" > \"$3\"", "sh", markDir, sig, markPath])
+    // The marker: written to a new file in Spinbloom's own state folder, then
+    // renamed over the old one, so a symlink planted at either path is never
+    // followed (the folder itself must not be a symlink either).
+    if (sig !== "")
+      Quickshell.execDetached(["/bin/sh", "-c",
+        "umask 077; mkdir -p \"$1\" && [ ! -L \"$1\" ] || exit 0; t=$(mktemp \"$1/.mark.XXXXXX\") || exit 0; " +
+        "printf %s \"$2\" > \"$t\" && mv -fT \"$t\" \"$3\" || rm -f \"$t\"", "sh", markDir, sig, markPath])
     g.ours = true
     g.hyprBlur = true
   }
@@ -121,7 +138,10 @@ Item {
   }
   Process {
     id: query
-    command: ["/bin/sh", "-c", "/usr/bin/hyprctl -j getoption decoration:blur:enabled; echo; echo '@@'; cat \"$1\" 2>/dev/null", "sh", g.markPath]
+    // The marker is read only if it is a regular file, not a symlink, in a
+    // folder that is not a symlink, and only its first 160 bytes.
+    command: ["/bin/sh", "-c", "/usr/bin/hyprctl -j getoption decoration:blur:enabled; echo; echo '@@'; " +
+      "[ ! -L \"$1\" ] && [ ! -L \"$2\" ] && [ -f \"$2\" ] && head -c 160 \"$2\" 2>/dev/null", "sh", g.markDir, g.markPath]
     stdout: StdioCollector {
       onStreamFinished: {
         var parts = String(text).split("@@")
@@ -132,7 +152,7 @@ Item {
         } catch (e) { on = false }
         var mark = parts.length > 1 ? parts[1].trim() : ""
         g.hyprBlur = on
-        g.ours = on && mark !== "" && mark === g.sig
+        g.ours = on && g.sig !== "" && mark === g.sig
         g.known = true
         g.apply()
       }
@@ -161,7 +181,7 @@ Item {
     function onRawEvent(event) {
       if (event.name !== "configreloaded") return
       g.lua("local R = _G.__spinbloom_desktop_blur; if R then pcall(function() R:set_enabled(false) end) end; " +
-            "_G.__spinbloom_desktop_blur = nil; _G.__spinbloom_blur_prev = nil")
+            "_G.__spinbloom_desktop_blur = nil; _G.__spinbloom_blur_prev = nil; _G.__spinbloom_blur_set = nil")
       Quickshell.execDetached(["/bin/rm", "-f", g.markPath])
       g.ours = false
       refreshLater.restart()

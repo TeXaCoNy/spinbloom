@@ -159,7 +159,7 @@ Item {
         }
         Image {
           anchors.fill: parent
-          source: view.info ? (view.info.thumb || "") : ""
+          source: view.info ? SpinTheme.Covers.src(view.info.thumb || "") : ""
           sourceSize: Qt.size(512, 512)
           asynchronous: true; fillMode: Image.PreserveAspectCrop; smooth: true; mipmap: true
           layer.enabled: true

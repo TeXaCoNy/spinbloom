@@ -25,7 +25,7 @@ Spinbloom builds on that wonderful work with the idea of a player that's familia
 - **Play music on…** Send just the music to another output (headphones, speakers, your TV) while the rest of your computer's sound stays put.
 - **Sound.** A ten-band equalizer with presets, a preamp and a loudness leveller.
 - **Sleep timer**, right in the ••• menu: 15 or 30 minutes, an hour, or the end of this song. The music fades out, then pauses.
-- **Shortcuts** that never take a key another app is already using.
+- **Shortcuts** (opt-in) that never take a key another app is already using.
 - **Follows your theme**, light or dark, and uses Hyprland's blur when you have it.
 
 <p align="center"><img src="docs/compact.png" alt="The Compact and Small player sizes" width="680"></p>
@@ -75,7 +75,7 @@ Removing it also closes Spinbloom's hidden browser, removes its keyboard shortcu
 
 **In the player:** click the cover to play or pause. Click the title to see the song in its album or queue. Click the artist to open their page. The ••• menu has Radio, Save to playlist, Sleep timer, Go to album, Go to artist, Not for me, Copy song link and Settings. The buttons along the bottom open the Queue, Search, Lyrics and Play music on.
 
-**Keyboard shortcuts** (anywhere on your desktop):
+**Keyboard shortcuts** (anywhere on your desktop; off until you turn them on in Settings → Keys):
 
 | Keys | Does | If that key is taken |
 |---|---|---|
@@ -85,7 +85,7 @@ Removing it also closes Spinbloom's hidden browser, removes its keyboard shortcu
 | Super + Alt + B | Previous song | Super + Alt + V |
 | Super + Alt + L | Like | Super + Alt + H |
 
-Spinbloom never takes a key another app uses. You can turn all of them off in Settings → Keys. Media keys work too.
+Spinbloom never takes a key another app uses. Turn them on or off in Settings → Keys. Media keys work without them.
 
 **In the library panel:** press `?` to see every key. The ones you'll use most are `/` search, `space` play/pause, `n` / `p` next/previous, `f` like, `e` play next, `a` add to queue, `R` radio, `1`–`5` switch tabs, and `Esc` to go back.
 
@@ -100,7 +100,7 @@ Open them from the player's ••• menu, or with the gear in the library pane
 | **Playback** | Sleep timer, start paused or playing, volume at start, start with the shell |
 | **Appearance** | Dial or Flow artwork, calm motion, colour from album artwork, desktop blur, player size, CD wheel in compact |
 | **Bar and alerts** | Controls and title in the bar, title width, song-change notifications |
-| **Keys** | Global shortcuts on or off, and the full key list |
+| **Keys** | Global shortcuts (off by default), and the full key list |
 | **Advanced** | Which browser runs the engine, memory limits, clear cache, erase engine data, reset settings |
 | **About** | Version, engine version and credits |
 

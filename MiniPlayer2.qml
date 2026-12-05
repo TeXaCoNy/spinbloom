@@ -237,10 +237,10 @@ Item {
     if (url.indexOf("//") === 0) url = "https:" + url
     if (/^https:\/\/[^/]*(googleusercontent\.com|ggpht\.com)\//.test(url)) {
       const pixels = Math.max(1024, Math.ceil(Style.space(440) * Screen.devicePixelRatio))
-      if (/=w\d+-h\d+/.test(url)) return url.replace(/=w\d+-h\d+/, "=w" + pixels + "-h" + pixels)
-      if (/=s\d+/.test(url)) return url.replace(/=s\d+/, "=s" + pixels)
+      if (/=w\d+-h\d+/.test(url)) return SpinTheme.Covers.src(url.replace(/=w\d+-h\d+/, "=w" + pixels + "-h" + pixels))
+      if (/=s\d+/.test(url)) return SpinTheme.Covers.src(url.replace(/=s\d+/, "=s" + pixels))
     }
-    return url
+    return SpinTheme.Covers.src(url)
   }
   function loadQueue() {
     if (!svc || queueLoading || !opened) return
@@ -824,7 +824,7 @@ Item {
       Item {
         id: backdrop
         anchors.fill: parent
-        readonly property string artwork: root.liveThumb
+        readonly property string artwork: SpinTheme.Covers.src(root.liveThumb)
         // The picked disc's art, fetched while it flies so the pour is ready.
         readonly property string upcoming: root.landingHold && root.pending ? root.sharpCover(root.pending.thumb || "") : ""
         property int front: -1
@@ -1594,7 +1594,7 @@ Item {
                   anchors.fill: parent
                   // Loaded a few discs ahead of the visible ones, so scrolling
                   // the wheel never shows a disc waiting for its picture.
-                  source: tick.distance < 10 ? (tick.currentTrack && !root.loadingSong ? root.svc.thumb : tick.modelData.item.thumb) : ""
+                  source: tick.distance < 10 ? SpinTheme.Covers.src(tick.currentTrack && !root.loadingSong ? root.svc.thumb : tick.modelData.item.thumb) : ""
                   retainWhileLoading: true
                   sourceSize: Qt.size(128, 128)
                   asynchronous: true; fillMode: Image.PreserveAspectCrop; smooth: true
@@ -2595,7 +2595,7 @@ Item {
             Text { id: onText; anchors.centerIn: parent; text: "Turn on blur"; color: "#1c1d24"; font.family: root.family; font.pixelSize: Style.font.caption; font.weight: Font.DemiBold }
             MouseArea {
               id: onHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-              onClicked: { root.svc.saveSetting("blurTipSeen", true); root.svc.saveSetting("desktopBlur", true) }
+              onClicked: { root.svc.saveSetting("blurTipSeen", true); root.svc.saveSetting("useDesktopBlur", true) }
             }
           }
           Text {

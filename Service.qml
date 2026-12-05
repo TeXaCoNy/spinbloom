@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import "lib/Model.js" as Model
 import "lib"
+import "theme2" as SpinTheme
 
 // Service.qml — one per shell. It runs the bridge (bin/spinbloom-engine), keeps
 // the one copy of the state that every bar widget and the panel draw from,
@@ -21,6 +22,9 @@ Item {
     return v === undefined || v === null ? fallback : v
   }
   function setting(name, fallback) { return root.settingOf(root.settings, name, fallback) }
+  // An opt-in setting: on only when the user stored exactly true (or "true").
+  // Missing, null, or anything else is off.
+  function settingOn(name) { return Model.settingOn(root.setting(name, false)) }
 
   // Settings store: one write path for every setting, real or bar-widget.
   // shell.json stays the only place settings live, so Omarchy's own plugin
@@ -842,10 +846,23 @@ Item {
   // ------------------------------------------------------------------ Settings: Advanced
 
   function engineVersion(cb) { root.request("engine.version", {}, cb) }
-  function clearCache(cb) { root.request("cache.clear", {}, cb) }
+  function clearCache(cb) {
+    root.request("cache.clear", {}, function (r) {
+      // The cover files are gone: fetch again what is on screen.
+      if (r && r.ok) root.forgetCovers()
+      if (cb) cb(r)
+    })
+  }
   // confirm: the view's two-step confirm, which the bridge requires. It
   // waits for the engine to close (up to ~20 s), then for the delete.
-  function eraseProfile(cb) { root.request("profile.erase", { confirm: true }, cb, 120000) }
+  function eraseProfile(cb) {
+    root.request("profile.erase", { confirm: true }, function (r) {
+      if (r && r.ok) root.forgetCovers()
+      if (cb) cb(r)
+    }, 120000)
+  }
+  // The cover files were deleted: fetch again whatever is on screen.
+  function forgetCovers() { SpinTheme.Covers.known = ({}); SpinTheme.Covers.knownCount = 0; SpinTheme.Covers.rev += 1 }
 
   // ------------------------------------------------------------------ Settings: Playback sleep timer (not persisted)
 
@@ -996,48 +1013,57 @@ Item {
   // M3: the last bare program name run through Hyprland's exec (a PATH
   // lookup, sh -c). Resolved once, with an absolute fallback so a session
   // without OMARCHY_PATH set still gets an absolute path, never a name.
-  readonly property string omarchyShellBin: {
-    var p = Quickshell.env("OMARCHY_PATH")
-    return p ? (p + "/bin/omarchy-shell") : "/usr/share/omarchy/bin/omarchy-shell"
-  }
-  readonly property bool wantKeys: root.setting("globalKeys", true)
-  property bool keysRegistered: false
+  readonly property string omarchyShellBin: Model.shellBinFor(Quickshell.env("OMARCHY_PATH"))
+  // Global shortcuts are opt-in (useShortcuts, off by default).
+  readonly property bool wantKeys: root.settingOn("useShortcuts")
   onWantKeysChanged: root.syncKeys()
 
   // Spinbloom's shortcuts are only touched through the handles Hyprland gave
-  // back for them (lib/Model.js keysOnLua / keysOffLua): switched on, or
+  // back for them (lib/Model.js keysOnLua / keysOffLuaFor): switched on, or
   // switched off, never removed by key combo, so another app's shortcut on
   // the same keys is never affected. Each is a single `hyprctl eval` of
   // /usr/bin/hyprctl with the Lua held in memory, so nothing in the plugin
-  // folder is needed for it to run.
-  function keysOff() { Quickshell.execDetached(["/usr/bin/hyprctl", "eval", Model.keysOffLua]) }
+  // folder is needed for it to run. Every message carries this instance's id
+  // and a rising number; Hyprland drops one that arrives after a newer one.
+  readonly property string keysInstance: Model.newKeysInstance()
+  property int keysSeq: 0
+  function keysEval(lua) { if (lua) Quickshell.execDetached(["/usr/bin/hyprctl", "eval", lua]) }
+  function keysOff(mode) { root.keysSeq += 1; root.keysEval(Model.keysOffLuaFor(root.keysInstance, root.keysSeq, mode)) }
 
   // The plugin can be removed or disabled without warning (Omarchy just
-  // destroys this Item): switch Spinbloom's own shortcuts off. Always sent:
-  // the string is safe at any moment, and a previous instance's handles may
-  // be live even if this one never got as far as registering. The engine and
-  // the bridge itself outlive a shell restart on purpose; the bridge's own
-  // orphan lease is what closes them once nothing reconnects. (The player's
-  // blur is undone by GlassBlur's own teardown.)
-  Component.onDestruction: root.keysOff()
+  // destroys this Item): switch Spinbloom's own shortcuts off, and mark this
+  // instance finished so nothing it sent earlier can switch them back on.
+  // The engine and the bridge itself outlive a shell restart on purpose; the
+  // bridge's own orphan lease is what closes them once nothing reconnects.
+  // (The player's blur is undone by GlassBlur's own teardown.)
+  Component.onDestruction: root.keysOff("teardown")
 
-  // Keys wanted: read the binds (to pick free keys), then switch ours on.
+  // Keys wanted: read the binds (to pick free keys), then switch ours on,
+  // if they are still wanted once the list arrives. A change while the list
+  // is loading is acted on right after.
+  property bool keysStarted: false
+  property bool keysDirty: false
   Process {
     id: bindsProc
     command: ["/usr/bin/hyprctl", "-j", "binds"]
     stdout: StdioCollector {
       onStreamFinished: {
-        var lua = Model.keysOnLua(Model.freeKeys(text), root.omarchyShellBin, text)
-        Quickshell.execDetached(["/usr/bin/hyprctl", "eval", lua])
-        root.keysRegistered = true
+        if (root.wantKeys && !root.keysDirty) {
+          root.keysSeq += 1
+          root.keysEval(Model.keysOnLua(Model.freeKeys(text), root.omarchyShellBin, text, root.keysInstance, root.keysSeq))
+        }
       }
     }
+    onRunningChanged: if (!running && root.keysDirty) { root.keysDirty = false; root.syncKeys() }
   }
 
   function syncKeys() {
-    if (bindsProc.running) return
+    if (bindsProc.running) { root.keysDirty = true; return }
     if (root.wantKeys) bindsProc.running = true
-    else if (root.keysRegistered) { root.keysOff(); root.keysRegistered = false }
+    // Off: the first time, also switch off what an earlier instance may have
+    // left on (one that crashed before its teardown).
+    else root.keysOff(root.keysStarted ? "user" : "start")
+    root.keysStarted = true
   }
 
   Timer {
@@ -1046,6 +1072,10 @@ Item {
     onTriggered: root.syncKeys()
   }
 
+  // Every cover picture is fetched by the engine's bounded downloader and
+  // shown from its cache (theme2/Covers.qml); this is who Covers asks.
+  Binding { target: SpinTheme.Covers; property: "svc"; value: root }
+
   // Spinbloom: frosted glass behind the player on every desktop (GlassBlur.qml).
   GlassBlur { id: glassBlur; svc: root }
   readonly property alias glass: glassBlur
@@ -1053,7 +1083,7 @@ Item {
   Connections {
     target: Hyprland
     function onRawEvent(event) {
-      if (event.name === "configreloaded") { root.keysRegistered = false; keysTimer.restart() }
+      if (event.name === "configreloaded") keysTimer.restart()
     }
   }
 

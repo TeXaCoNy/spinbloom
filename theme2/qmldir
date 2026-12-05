@@ -1,1 +1,2 @@
 singleton Palette 1.0 Palette.qml
+singleton Covers 1.0 Covers.qml

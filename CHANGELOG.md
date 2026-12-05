@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0.4
+
+Security hardening, from the marketplace review.
+
+- **Global shortcuts and desktop blur are now opt-in, under new setting names** (`useShortcuts`, `useDesktopBlur`). The old `globalKeys` and `desktopBlur` values may still say "on" from 2.0.0's defaults, which is not a real choice, so they are ignored. If you used the shortcuts, turn them back on in Settings → Keys.
+- **Shortcut messages arrive in order.** Each message to Hyprland carries the Spinbloom instance and a number, and Hyprland drops one older than the last it ran. Turning shortcuts off while they are being set up can no longer switch them back on, and a late message from a Spinbloom that was removed is ignored.
+- **Shortcuts are double-checked before use.** Spinbloom acts on a shortcut handle only if it still describes itself as Spinbloom's. Every value placed in the Lua sent to Hyprland is checked against a strict pattern, and `OMARCHY_PATH` is used only if it is a plain absolute path.
+- **Starting with shortcuts off switches off any Spinbloom shortcut left on**, for example by a shell that crashed before cleaning up.
+- **Blur clean-up keeps your newer changes.** Turning desktop blur off puts back only the options that still hold Spinbloom's values. An option you changed in the meantime stays as you set it.
+- **The blur marker file is never followed through a symlink.** It is written to a new file and renamed into place, read only if it is a regular file, and only its first 160 bytes.
+- **Covers go through the engine's checked downloader.** The player and lists no longer load cover addresses from the catalog themselves. The engine allows only YouTube Music's image hosts over https, refuses other ports and user names, allows redirects only to those hosts, reads at most 2 MB, keeps only real JPEG, PNG, WebP or GIF files, and stores them privately in `~/.cache/spinbloom/covers` (up to 600). Settings → Advanced → Clear cache now removes them too.
+- **Erase engine data also removes the saved covers.** They show what you played and browsed, so they go with the profile. Only cover files are removed.
+
 ## 2.0.3
 
 Shortcut cleanup, from the marketplace review.

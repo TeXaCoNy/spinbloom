@@ -40,7 +40,7 @@ Item {
   Image {
     id: img
     anchors.fill: parent
-    source: root.source
+    source: SpinTheme.Covers.src(root.source)
     sourceSize: Qt.size(Math.ceil(root.width * 2), Math.ceil(root.height * 2))
     asynchronous: true
     fillMode: Image.PreserveAspectCrop

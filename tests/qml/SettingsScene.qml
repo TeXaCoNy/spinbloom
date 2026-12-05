@@ -28,10 +28,11 @@ ShellRoot {
     property var account: ({ signedIn: true, host: "music.youtube.com" })
     property var settings: ({
       barControls: true, showTitle: true, maxLabelWidth: 160, showWhenIdle: true, notify: true,
-      globalKeys: true, autostart: true, browser: "",
+      useShortcuts: true, autostart: true, browser: "",
       eqEnabled: false, eqPreset: "flat", eqBands: "[0,0,0,0,0,0,0,0,0,0]", eqPreamp: 0, eqLoudness: false,
       startPaused: false, startVolume: "last", recycleHeapMb: 400, recycleHours: 12
     })
+    function settingOn(name) { var v = setting(name, false); return v === true || v === "true" }
     function setting(name, fallback) {
       var v = settings ? settings[name] : undefined
       return v === undefined || v === null ? fallback : v
@@ -184,13 +185,13 @@ ShellRoot {
           m.preampDelta = fakeSvc.setting("eqPreamp", 0) - preampBefore
 
           inSection(5, function () {   // keys
-            var row = win.find(stage, "globalKeysRow")
+            var row = win.find(stage, "shortcutsRow")
             var text = row ? win.find(row, "rowText") : null
             m.keysRowTextTop = text ? text.y : null
             m.keysRowTextFits = row && text ? text.y + text.height <= row.height : null
-            var keysBefore = !!fakeSvc.setting("globalKeys", true)
-            win.click("globalKeysRow")
-            m.globalKeysToggledByClick = !!fakeSvc.setting("globalKeys", true) !== keysBefore
+            var keysBefore = !!fakeSvc.settingOn("useShortcuts")
+            win.click("shortcutsRow")
+            m.shortcutsToggledByClick = !!fakeSvc.settingOn("useShortcuts") !== keysBefore
             win.grab(Quickshell.env("SPINBLOOM_SCENE_OUT5"), function () {
               console.log("MOUSE " + JSON.stringify(m))
               Qt.quit()

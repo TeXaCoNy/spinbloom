@@ -1,4 +1,5 @@
 import QtQuick
+import "../theme2" as SpinTheme
 
 // Spinbloom design 2: the album artwork's main colour, sampled once per image.
 //
@@ -108,6 +109,8 @@ Item {
     }
   }
 
-  onSourceChanged: sampler.sample(source)
-  Component.onCompleted: sampler.sample(source)
+  // Sampled from the local copy only (theme2/Covers.qml), never the web.
+  readonly property string localSource: SpinTheme.Covers.src(root.source)
+  onLocalSourceChanged: sampler.sample(localSource)
+  Component.onCompleted: sampler.sample(localSource)
 }

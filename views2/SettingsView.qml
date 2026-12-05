@@ -191,7 +191,7 @@ Item {
           act: function () { root.setArtworkStyle(root.artworkStyle === "dial" ? "flow" : "dial") } },
         { toggle: function () { svc.saveSetting("motion", root.calmMotion ? "full" : "reduced") } },
         { toggle: function () { svc.saveSetting("albumColors", !root.albumColors) } },
-        { toggle: function () { if (!root.userBlur) svc.saveSetting("desktopBlur", !root.desktopBlur) } },
+        { toggle: function () { if (!root.userBlur) svc.saveSetting("useDesktopBlur", !root.desktopBlur) } },
         { change: function (dir) { root.setPlayerSize(Model.cycleList(["full", "compact", "small"], root.playerSize, dir)) },
           act: function () { root.setPlayerSize(Model.cycleList(["full", "compact", "small"], root.playerSize, 1)) } },
         { toggle: function () { svc.saveSetting("compactWheel", !root.compactWheel) } }
@@ -204,7 +204,7 @@ Item {
         { toggle: function () { svc.saveSetting("notify", !svc.setting("notify", true)) } }
       ]
       case "keys": return [
-        { toggle: function () { svc.saveSetting("globalKeys", !svc.setting("globalKeys", true)) } },
+        { toggle: function () { svc.saveSetting("useShortcuts", !svc.settingOn("useShortcuts")) } },
         { act: function () { root.showAllKeys() } }
       ]
       case "advanced": return [
@@ -289,7 +289,7 @@ Item {
 
   readonly property string artworkStyle: root.svc && String(root.svc.setting("artwork", "dial")) === "flow" ? "flow" : "dial"
   readonly property bool albumColors: !root.svc || String(root.svc.setting("albumColors", true)) !== "false"
-  readonly property bool desktopBlur: !!root.svc && String(root.svc.setting("desktopBlur", false)) === "true"
+  readonly property bool desktopBlur: !!root.svc && root.svc.settingOn("useDesktopBlur")
   // Spinbloom: the player's size and whether compact keeps the CD wheel.
   readonly property string playerSize: { const v = root.svc ? String(root.svc.setting("playerSize", "full")) : "full"; return v === "compact" || v === "small" ? v : "full" }
   readonly property bool compactWheel: !root.svc || String(root.svc.setting("compactWheel", false)) !== "false"
@@ -1066,11 +1066,13 @@ Item {
         spacing: Style.space(6)
 
         RowShell {
-          objectName: "globalKeysRow"
+          objectName: "shortcutsRow"
           label: "Global shortcuts"
-          help: "Super+M panel, Super+Alt+M play/pause, Super+Alt+N next, Super+Alt+B previous, Super+Alt+L like"
+          help: root.svc && root.svc.settingOn("useShortcuts")
+            ? "On: Super+Alt+M player, Super+Alt+P play/pause, Super+Alt+N next, Super+Alt+B previous, Super+Alt+L like. A key another app uses is never taken."
+            : "Off. Turn on for Super+Alt+M player, Super+Alt+P play/pause, Super+Alt+N next, Super+Alt+B previous, Super+Alt+L like."
           row: 0
-          MiniToggle { active: root.svc ? !!root.svc.setting("globalKeys", true) : true }
+          MiniToggle { active: !!root.svc && root.svc.settingOn("useShortcuts") }
         }
         RowShell {
           label: "Every key"
@@ -1097,7 +1099,7 @@ Item {
           QuietButton { label: "Reset" } }
         RowShell {
           label: "Erase engine data"
-          help: root.eraseArmed ? "Press again to erase. This signs you out." : (root.eraseNote !== "" ? root.eraseNote : "Deletes the profile; signs you out")
+          help: root.eraseArmed ? "Press again to erase. This signs you out." : (root.eraseNote !== "" ? root.eraseNote : "Deletes the profile and saved covers; signs you out")
           row: 4
           QuietButton { label: root.eraseArmed ? "Press again" : "Erase"; danger: true }
         }

@@ -121,7 +121,7 @@ Item {
       Rectangle { id: emptyMask; anchors.fill: parent; radius: Style.space(10); visible: false; layer.enabled: true; color: "white" }
       Image {
         anchors.fill: parent
-        source: view.svc && view.svc.hasTrack ? view.svc.thumb : ""
+        source: view.svc && view.svc.hasTrack ? SpinTheme.Covers.src(view.svc.thumb) : ""
         sourceSize: Qt.size(256, 256)
         fillMode: Image.PreserveAspectCrop
         asynchronous: true

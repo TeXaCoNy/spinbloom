@@ -3,6 +3,7 @@ import QtQuick.Effects
 import QtQuick.Shapes
 import QtQuick.Window
 import "../lib/Icons.js" as Icons
+import "../theme2" as SpinTheme
 
 // A cover cut to a circle (the record motif of Spinbloom), with a glyph while
 // there is no picture. `dim` greys it out, for a paused song.
@@ -40,7 +41,7 @@ Item {
   Image {
     id: img
     anchors.fill: parent
-    source: root.source
+    source: SpinTheme.Covers.src(root.source)
     fillMode: Image.PreserveAspectCrop
     asynchronous: true
     cache: true
