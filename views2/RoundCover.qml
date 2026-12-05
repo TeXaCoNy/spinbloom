@@ -11,6 +11,9 @@ Item {
   id: root
 
   property url source: ""
+  // The plugin's own picture (set in code, never from the catalog): shown
+  // as it is. Catalog addresses go through theme2/Covers.qml.
+  property bool bundled: false
   property color foreground: "white"
   property color fill: "transparent"
   property string glyph: Icons.note
@@ -41,7 +44,7 @@ Item {
   Image {
     id: img
     anchors.fill: parent
-    source: SpinTheme.Covers.src(root.source)
+    source: root.bundled ? root.source : SpinTheme.Covers.src(root.source)
     fillMode: Image.PreserveAspectCrop
     asynchronous: true
     cache: true

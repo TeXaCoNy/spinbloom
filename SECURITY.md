@@ -21,7 +21,7 @@ No `sudo` or `pkexec` is required: Spinbloom never asks for admin rights, and ne
 Only these, all over HTTPS:
 
 - `music.youtube.com`, `www.youtube.com` and `accounts.google.com`: YouTube Music itself and its sign-in.
-- Google's and YouTube's image servers (`i.ytimg.com`, `lh3.googleusercontent.com`, `yt3.googleusercontent.com`, `yt3.ggpht.com`, `lh3.ggpht.com`): album covers, for the player, lists and notifications. Only the engine downloads them: an address must be https on one of these hosts (no other port, no user name), a redirect may only go to another of them, a download is capped at 2 MB, and only real JPEG, PNG, WebP or GIF files are kept. The player shows covers from that local copy and never loads a web address itself.
+- Google's and YouTube's image servers (`i.ytimg.com`, `lh3.googleusercontent.com`, `yt3.googleusercontent.com`, `yt3.ggpht.com`, `lh3.ggpht.com`): album covers, for the player, lists and notifications. Only the engine downloads them: an address must be https on one of these hosts (no other port, no user name), a redirect may only go to another of them, a download is capped at 2 MB, and only real JPEG, PNG, WebP or GIF files are kept. The player shows covers from that local copy and never loads a web address itself; an address from the catalog that is not https on these hosts (a local `file:` address, for example) is refused and never shown.
 - `github.com`: only if you click a link on the About page.
 
 Spinbloom has no analytics, tracking or telemetry.
@@ -32,7 +32,7 @@ Spinbloom has no analytics, tracking or telemetry.
 |---|---|---|
 | `~/.local/share/spinbloom` | The hidden browser profile (your YouTube Music sign-in) | Settings → Advanced → Erase, or uninstalling |
 | `~/.cache/spinbloom` | Album covers: up to 200 for notifications, and up to 600 in `covers/` for the player and lists | Settings → Advanced → Clear cache or Erase, or uninstalling |
-| `~/.local/state/spinbloom` | Small markers (for example whether you turned on desktop blur). Never read or written through a symlink | Uninstalling |
+| `~/.local/state/spinbloom` | Small markers (for example whether you turned on desktop blur). Never read, written or deleted through a symlink | Uninstalling |
 | `/run/user/<you>/spinbloom` | The socket, and the song to resume after a restart | Your next log-out |
 
 Your settings live in your own `~/.config/omarchy/shell.json`, in Spinbloom's bar entry.

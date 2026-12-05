@@ -26,6 +26,8 @@ Window {
     ringColor: "#00ff00"
     trackColor: "#00ff00"
     source: Qt.resolvedUrl(win.args[2] || "red.png")
+    // The test's own picture: not a catalog address.
+    bundled: true
   }
 
   Timer {

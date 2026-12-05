@@ -66,6 +66,13 @@ Item {
 
   function lua(code) { Quickshell.execDetached(["/usr/bin/hyprctl", "eval", code]) }
 
+  // Removing the marker follows the same rule as writing and reading it:
+  // nothing is done if Spinbloom's state folder is a symlink, and a symlink
+  // at the marker path is removed itself, never what it points to (rm does
+  // not follow it).
+  readonly property string removeMarkSh: "[ -L \"$1\" ] || [ ! -d \"$1\" ] || /bin/rm -f -- \"$2\""
+  function removeMark() { Quickshell.execDetached(["/bin/sh", "-c", g.removeMarkSh, "sh", g.markDir, g.markPath]) }
+
   // Lua that switches off the player's own layer rule (rule handles check
   // that their rule still exists, so this is safe after a reload).
   readonly property string ruleOffLua:
@@ -120,7 +127,7 @@ Item {
   }
   function disableDesktop() {
     lua(desktopOffLua)
-    Quickshell.execDetached(["/bin/rm", "-f", markPath])
+    g.removeMark()
     g.ours = false
     g.hyprBlur = false
   }
@@ -165,7 +172,7 @@ Item {
   Component.onDestruction: {
     var code = ruleOffLua + (g.ours ? desktopOffLua : "")
     if (g.ours)
-      Quickshell.execDetached(["/bin/sh", "-c", "/usr/bin/hyprctl eval \"$1\" >/dev/null 2>&1; /bin/rm -f \"$2\"", "sh", code, g.markPath])
+      Quickshell.execDetached(["/bin/sh", "-c", "/usr/bin/hyprctl eval \"$1\" >/dev/null 2>&1; shift; " + g.removeMarkSh, "sh", code, g.markDir, g.markPath])
     else
       lua(code)
   }
@@ -182,7 +189,7 @@ Item {
       if (event.name !== "configreloaded") return
       g.lua("local R = _G.__spinbloom_desktop_blur; if R then pcall(function() R:set_enabled(false) end) end; " +
             "_G.__spinbloom_desktop_blur = nil; _G.__spinbloom_blur_prev = nil; _G.__spinbloom_blur_set = nil")
-      Quickshell.execDetached(["/bin/rm", "-f", g.markPath])
+      g.removeMark()
       g.ours = false
       refreshLater.restart()
     }

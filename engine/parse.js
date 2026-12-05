@@ -81,10 +81,23 @@ var SpinbloomParse = (function () {
 
   // Google image URLs carry their size ("=w60-h60-l90-rj"); ask for the one
   // we draw at, so covers are sharp on HiDPI and small ones stay small.
-  function sizedImage(url, px) {
+  // Catalog picture addresses are only kept if they are https on one of
+  // YouTube Music's image hosts, with no user name or port; anything else
+  // (file:, data:, another site...) becomes "" and is never shown. The
+  // player checks again before loading (theme2/Covers.qml), and the engine
+  // a third time before downloading.
+  var IMAGE_HOSTS = ["lh3.googleusercontent.com", "yt3.googleusercontent.com", "i.ytimg.com", "yt3.ggpht.com", "lh3.ggpht.com"]
+  function safeImage(url) {
     url = String(url || "")
-    if (!url) return ""
     if (url.indexOf("//") === 0) url = "https:" + url
+    if (url.length > 2048 || /\s/.test(url)) return ""
+    var m = /^https:\/\/([A-Za-z0-9.-]+)(\/[^#]*)?$/.exec(url)
+    return m && IMAGE_HOSTS.indexOf(m[1].toLowerCase()) >= 0 ? url : ""
+  }
+
+  function sizedImage(url, px) {
+    url = safeImage(url)
+    if (!url) return ""
     if (/googleusercontent\.com|ggpht\.com/.test(url)) {
       if (/=w\d+-h\d+/.test(url)) return url.replace(/=w\d+-h\d+/, "=w" + px + "-h" + px)
       if (/=s\d+/.test(url)) return url.replace(/=s\d+/, "=s" + px)
@@ -193,7 +206,7 @@ var SpinbloomParse = (function () {
       artists: fields.artists || [],
       album: fields.album || null,
       duration: fields.duration || 0,
-      thumb: fields.thumb || "",
+      thumb: safeImage(fields.thumb),
       explicit: !!fields.explicit,
       playlistId: fields.playlistId || "",
       setVideoId: fields.setVideoId || "",
@@ -725,6 +738,7 @@ var SpinbloomParse = (function () {
     seconds: seconds,
     bestThumb: bestThumb,
     sizedImage: sizedImage,
+    safeImage: safeImage,
     listItem: listItem,
     twoRow: twoRow,
     panelVideo: panelVideo,

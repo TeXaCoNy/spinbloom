@@ -296,3 +296,14 @@ test("library playlists: the grid pages behind a continuation, and each page par
   assert.equal(last.items.length, 1)
   assert.equal(last.continuation, "", "the last page carries no token")
 })
+
+test("catalog picture addresses: only https on YouTube Music's image hosts are kept", () => {
+  assert.equal(P.safeImage("https://lh3.googleusercontent.com/a=w60-h60"), "https://lh3.googleusercontent.com/a=w60-h60")
+  assert.equal(P.safeImage("//i.ytimg.com/vi/x/hq.jpg"), "https://i.ytimg.com/vi/x/hq.jpg")
+  for (const bad of ["file:///home/me/.ssh/id_ed25519", "FILE:///etc/passwd", "qrc:/x.png", "data:image/png;base64,AAAA",
+                     "http://i.ytimg.com/a.jpg", "https://evil.example/a.jpg", "https://i.ytimg.com.evil.example/a",
+                     "https://user@i.ytimg.com/a", "https://i.ytimg.com:8443/a", "/home/me/a.png", "a.png", "https://i.ytimg.com/a b", null, undefined, 7])
+    assert.equal(P.safeImage(bad), "", String(bad))
+  assert.equal(P.sizedImage("file:///etc/passwd", 120), "")
+  assert.equal(P.bestThumb([{ url: "file:///etc/passwd", width: 500 }], 120), "")
+})

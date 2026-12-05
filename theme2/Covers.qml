@@ -12,7 +12,10 @@ import QtQuick
 // fetch_cover). Until the file is there, src() returns "" and the cover shows
 // its placeholder. A web address that fails the check is never fetched.
 //
-// Local pictures (file: and qrc:, such as the plugin's own icons) pass through.
+// src() is for catalog addresses only, which are never trusted: a file:,
+// qrc:, data: or any other address is refused, so a catalog entry can never
+// make Qt open a local file. The plugin's own pictures do not come through
+// here at all (cover components take them through `bundled`, set in code).
 QtObject {
   id: c
 
@@ -41,7 +44,6 @@ QtObject {
     void c.rev
     var url = String(value || "")
     if (url === "") return ""
-    if (/^(file|qrc):/i.test(url)) return url
     if (url.indexOf("//") === 0) url = "https:" + url
     if (!c.allowed(url)) return ""
     var k = c.known[url]

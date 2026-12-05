@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.5
+
+Two more hardening fixes from the marketplace review, and a cleaner preview image.
+
+- **Covers from the catalog can never be local files.** The player's cover gate now accepts only https addresses on YouTube Music's image hosts: a `file:`, `qrc:`, `data:` or any other address from the catalog is refused, never shown. Catalog addresses are also checked where they are first read (`engine/parse.js`). Spinbloom's own pictures take a separate path that only code can choose.
+- **The blur marker is never deleted through a symlinked folder.** Removing it now checks the state folder the same way writing and reading it already did.
+- The marketplace preview image no longer shows a thin blue line around the player's corners.
+
 ## 2.0.4
 
 Security hardening, from the marketplace review.

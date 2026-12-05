@@ -13,6 +13,8 @@ Item {
   property color ringColor: "white"
   property color trackColor: "transparent"
   property url source: ""
+  // The plugin's own picture, not a catalog address (RoundCover.bundled).
+  property bool bundled: false
   property color foreground: "white"
   property color fill: "transparent"
   property string fontFamily: ""
@@ -90,6 +92,7 @@ Item {
     width: root.width - 2 * x
     height: width
     source: root.oldSource
+    bundled: root.bundled
     foreground: root.foreground
     fill: root.fill
     fontFamily: root.fontFamily
@@ -102,6 +105,7 @@ Item {
     width: root.width - 2 * x
     height: width
     source: root.shownSource
+    bundled: root.bundled
     onReadyChanged: if (ready && spinWait.running) root.startSpin()
     foreground: root.foreground
     fill: root.fill

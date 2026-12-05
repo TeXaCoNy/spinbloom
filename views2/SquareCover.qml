@@ -7,6 +7,9 @@ import "../theme2" as SpinTheme
 Item {
   id: root
   property url source: ""
+  // The plugin's own picture (set in code, never from the catalog): shown
+  // as it is. Catalog addresses go through theme2/Covers.qml.
+  property bool bundled: false
   property string glyph: ""
   property bool circle: false
   property bool dim: false
@@ -40,7 +43,7 @@ Item {
   Image {
     id: img
     anchors.fill: parent
-    source: SpinTheme.Covers.src(root.source)
+    source: root.bundled ? root.source : SpinTheme.Covers.src(root.source)
     sourceSize: Qt.size(Math.ceil(root.width * 2), Math.ceil(root.height * 2))
     asynchronous: true
     fillMode: Image.PreserveAspectCrop

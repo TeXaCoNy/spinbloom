@@ -241,7 +241,7 @@ test("no Image loads a web address: every cover goes through Covers.src", () => 
     }
   }
   for (const f of ["views2/SquareCover.qml", "views2/RoundCover.qml"])
-    assert.match(fs.readFileSync(path.join(root, f), "utf8"), /source: SpinTheme\.Covers\.src\(root\.source\)/)
+    assert.match(fs.readFileSync(path.join(root, f), "utf8"), /source: root\.bundled \? root\.source : SpinTheme\.Covers\.src\(root\.source\)/)
   const mini = fs.readFileSync(path.join(root, "MiniPlayer2.qml"), "utf8")
   const sharp = mini.slice(mini.indexOf("function sharpCover"), mini.indexOf("\n  }\n", mini.indexOf("function sharpCover")))
   assert.equal((sharp.match(/return /g) || []).length, (sharp.match(/return SpinTheme\.Covers\.src\(/g) || []).length, "every sharpCover result goes through Covers")
@@ -528,4 +528,33 @@ test("Settings cycles the engine's browser over what the bridge found installed"
   assert.doesNotMatch(line, /\/usr\/bin\//, "no fixed list of paths that may not exist here")
   const service = fs.readFileSync(path.join(__dirname, "..", "Service.qml"), "utf8")
   assert.match(service, /root\.browsers = data\.browsers/)
+})
+
+test("Covers.src takes catalog web addresses only: never a local file", () => {
+  const q = fs.readFileSync(path.join(__dirname, "..", "theme2", "Covers.qml"), "utf8")
+  const fn = (name) => { const i = q.indexOf("  function " + name + "("); return q.slice(i, q.indexOf("\n  }\n", i) + 4) }
+  const asked = []
+  const c = { rev: 0, known: {}, queue: [], hosts: eval(q.match(/readonly property var hosts: (\[[^\]]*\])/)[1]) }
+  const Qt = { callLater: () => {} }
+  eval("c.allowed = " + fn("allowed").replace("function allowed", "function"))
+  eval("c.src = " + fn("src").replace("function src", "function"))
+  c.flush = () => {}
+  for (const bad of ["file:///home/me/.ssh/id_ed25519", "FILE:///etc/passwd", "qrc:/icons/x.png", "data:image/png;base64,AAAA", "/etc/passwd",
+                     "x.png", "http://i.ytimg.com/a.jpg", "https://evil.example/a.jpg", "https://user@i.ytimg.com/a", "https://i.ytimg.com:444/a"]) {
+    assert.equal(c.src(bad), "", bad)
+    assert.equal(c.queue.length, 0, "never asked for: " + bad)
+  }
+  assert.equal(c.src("https://i.ytimg.com/vi/x/hq.jpg"), "", "a good address waits for the engine's copy")
+  assert.deepEqual(c.queue, ["https://i.ytimg.com/vi/x/hq.jpg"])
+  c.known["https://i.ytimg.com/vi/x/hq.jpg"] = "file:///cache/covers/ab.jpg"
+  assert.equal(c.src("https://i.ytimg.com/vi/x/hq.jpg"), "file:///cache/covers/ab.jpg", "only the engine's own cached file comes back")
+  assert.doesNotMatch(fn("src"), /file\|qrc|startsWith\("file/, "no local pass-through")
+  // The plugin's own art takes a separate path, set in code.
+  for (const f of ["views2/RoundCover.qml", "views2/SquareCover.qml"])
+    assert.match(fs.readFileSync(path.join(__dirname, "..", f), "utf8"), /source: root\.bundled \? root\.source : SpinTheme\.Covers\.src\(root\.source\)/)
+  const root = path.join(__dirname, "..")
+  const uses = []
+  const walk = (d) => { for (const n of fs.readdirSync(d)) { const p = path.join(d, n); if (n === "tests" || n.startsWith(".")) continue; if (fs.statSync(p).isDirectory()) walk(p); else if (n.endsWith(".qml") && /\bbundled:\s*true/.test(fs.readFileSync(p, "utf8"))) uses.push(n) } }
+  walk(root)
+  assert.deepEqual(uses, [], "no plugin code marks a cover as bundled (only tests do)")
 })
